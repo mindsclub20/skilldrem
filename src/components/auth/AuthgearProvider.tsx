@@ -140,7 +140,7 @@ export function AuthgearProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [router]);
 
   const login = useCallback(async (next?: string) => {
     const safeNext = safeAuthRedirect(next);
