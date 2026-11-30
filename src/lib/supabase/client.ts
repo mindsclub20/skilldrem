@@ -1,7 +1,7 @@
 import { createClient as createSupabaseClient, type SupabaseClient } from "@supabase/supabase-js";
 import { resolveBrowserSupabaseConfig } from "./config";
 
-let browserClient: SupabaseClient<any> | undefined;
+let browserClient: SupabaseClient | undefined;
 
 export function createClient() {
   if (browserClient) return browserClient;
@@ -11,7 +11,7 @@ export function createClient() {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   );
 
-  browserClient = createSupabaseClient<any>(url, anonKey, {
+  browserClient = createSupabaseClient(url, anonKey, {
     auth: {
       autoRefreshToken: false,
       persistSession: false,
