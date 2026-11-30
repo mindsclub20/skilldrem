@@ -22,6 +22,7 @@ type Chat = {
 
 export default function DashboardPage() {
   const { user } = useAuthgear();
+  const userId = user?.sub;
   const [profile, setProfile] = useState<Profile | null>(null);
   const [journeys, setJourneys] = useState<Journey[]>([]);
   const [recentChats, setRecentChats] = useState<Chat[]>([]);
@@ -29,7 +30,7 @@ export default function DashboardPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!user?.sub) return;
+    if (!userId) return;
     let active = true;
 
     async function loadDashboard() {
@@ -40,18 +41,18 @@ export default function DashboardPage() {
         supabase
           .from("profiles")
           .select("full_name, onboarding_completed")
-          .eq("id", user!.sub)
+          .eq("id", userId)
           .maybeSingle(),
         supabase
           .from("user_journeys")
           .select("id, progress_percent, journeys(title)")
-          .eq("user_id", user!.sub)
+          .eq("user_id", userId)
           .order("updated_at", { ascending: false })
           .limit(10),
         supabase
           .from("ai_sessions")
           .select("id, title, updated_at")
-          .eq("user_id", user!.sub)
+          .eq("user_id", userId)
           .eq("session_type", "chat")
           .order("updated_at", { ascending: false })
           .limit(5),
@@ -81,7 +82,7 @@ export default function DashboardPage() {
     return () => {
       active = false;
     };
-  }, [user?.sub]);
+  }, [userId]);
 
   return (
     <div className="min-h-screen overflow-x-hidden">
