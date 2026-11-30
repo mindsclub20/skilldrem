@@ -1,6 +1,6 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 
-export function middleware(_request: NextRequest) {
+export function middleware() {
   // Authgear's browser SDK owns the user session. Protected APIs independently
   // verify the Authgear bearer token; Supabase Auth cookies are no longer used.
   return NextResponse.next();
