@@ -25,4 +25,12 @@ describe("createRateLimiter", () => {
     now += 1_001;
     expect(limiter.consume("user-a").allowed).toBe(true);
   });
+
+  it("rejects a non-positive or non-integer key capacity", () => {
+    for (const maxKeys of [0, -1, 1.5]) {
+      expect(() =>
+        createRateLimiter({ limit: 1, windowMs: 1_000, maxKeys, now: () => now })
+      ).toThrow("Rate limiter requires a positive integer maxKeys");
+    }
+  });
 });
