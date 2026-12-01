@@ -22,6 +22,9 @@ export function createRateLimiter(options: RateLimiterOptions) {
   if (!Number.isInteger(limit) || limit < 1 || !Number.isFinite(windowMs) || windowMs < 1) {
     throw new Error("Rate limiter requires a positive integer limit and positive window");
   }
+  if (!Number.isInteger(maxKeys) || maxKeys < 1) {
+    throw new Error("Rate limiter requires a positive integer maxKeys");
+  }
 
   function pruneExpired(timestamp: number) {
     for (const [key, bucket] of buckets) {
