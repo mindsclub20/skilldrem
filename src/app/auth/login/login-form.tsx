@@ -9,11 +9,12 @@ export default function LoginForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const searchParams = useSearchParams();
-  const { login, error: configError } = useAuthgear();
+  const { ready, login, error: configError } = useAuthgear();
   const redirect = searchParams.get("redirect") ?? "/assistant";
   const callbackError = searchParams.get("error") === "authgear";
 
   async function handleLogin() {
+    if (!ready || configError) return;
     setLoading(true);
     setError(null);
     try {
@@ -44,10 +45,10 @@ export default function LoginForm() {
           <button
             type="button"
             onClick={() => void handleLogin()}
-            disabled={loading || !!configError}
+            disabled={!ready || loading || !!configError}
             className="w-full h-11 rounded-xl bg-primary text-primary-foreground font-medium disabled:opacity-60"
           >
-            {loading ? "Redirecting to Authgear…" : "Continue with Authgear"}
+            {loading ? "Redirecting to Authgear…" : !ready ? "Preparing secure sign-in…" : "Continue with Authgear"}
           </button>
         </div>
         <p className="mt-6 text-center text-sm text-muted-foreground">
