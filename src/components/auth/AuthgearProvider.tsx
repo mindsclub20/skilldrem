@@ -12,6 +12,7 @@ import {
 import { usePathname, useRouter } from "next/navigation";
 import { createClient as createSupabaseClient } from "@/lib/supabase/client";
 import { safeAuthRedirect } from "@/lib/auth-redirect";
+import { createSingleFlight } from "@/lib/single-flight";
 
 export type AuthgearUser = {
   sub: string;
@@ -38,12 +39,111 @@ function toUser(value: unknown): AuthgearUser | null {
   if (typeof info.sub !== "string") return null;
   return {
     sub: info.sub,
-    ...(typeof info.email === "string" ? { email: info.email } : {}),
-    ...(typeof info.email_verified === "boolean" ? { email_verified: info.email_verified } : {}),
-    ...(typeof info.name === "string" ? { name: info.name } : {}),
-    ...(typeof info.picture === "string" ? { picture: info.picture } : {}),
+    ...(typeof info.email === "string" && info.email.length > 0
+      ? { email: info.email }
+      : {}),
+    ...(typeof info.email_verified === "boolean"
+      ? { email_verified: info.email_verified }
+      : {}),
+    ...(typeof info.name === "string" && info.name.length > 0
+      ? { name: info.name }
+      : {}),
+    ...(typeof info.picture === "string" && info.picture.length > 0
+      ? { picture: info.picture }
+      : {}),
   };
 }
+
+/**
+ * Authgear authorization codes are single-use. Keep SDK configuration,
+ * callback completion, identity linking, and profile initialization in one
+ * shared promise so React Strict Mode effect replay cannot exchange a code
+ * twice or run account-linking writes concurrently.
+ */
+async function initializeAuthgearSession(): Promise<AuthgearUser | null> {
+  const endpoint = process.env.NEXT_PUBLIC_AUTHGEAR_ENDPOINT;
+  const clientID = process.env.NEXT_PUBLIC_AUTHGEAR_CLIENT_ID;
+  if (!endpoint || !clientID) {
+    throw new Error("Authgear endpoint or client ID is missing from environment variables.");
+  }
+
+  const { default: authgear } = await import("@authgear/web");
+  await authgear.configure({
+    endpoint,
+    clientID,
+    sessionType: "refresh_token",
+  });
+
+  const callbackUrl = new URL(window.location.href);
+  if (callbackUrl.searchParams.has("code") || callbackUrl.searchParams.has("error")) {
+    await authgear.finishAuthentication();
+    callbackUrl.searchParams.delete("code");
+    callbackUrl.searchParams.delete("state");
+    callbackUrl.searchParams.delete("error");
+    callbackUrl.searchParams.delete("error_description");
+    window.history.replaceState(
+      {},
+      document.title,
+      callbackUrl.pathname + callbackUrl.search + callbackUrl.hash
+    );
+  }
+
+  let currentUser: AuthgearUser | null = null;
+  if (authgear.sessionState === "AUTHENTICATED") {
+    try {
+      // fetchUserInfo also refreshes the SDK's view of the remote session.
+      currentUser = toUser(await authgear.fetchUserInfo());
+    } catch (cause) {
+      if (authgear.sessionState !== "NO_SESSION") throw cause;
+    }
+  }
+
+  if (!currentUser) return null;
+
+  const supabase = createSupabaseClient();
+  const { data: linkStatus, error: linkError } = await supabase.rpc(
+    "link_authgear_identity"
+  );
+  if (linkError) {
+    throw new Error(
+      `Unable to link the Authgear identity. Apply the Authgear database migration first: ${linkError.message}`
+    );
+  }
+  if (linkStatus === "verification_required") {
+    throw new Error("Verify your email address in Authgear before signing in to Skilldrem.");
+  }
+  if (linkStatus === "email_claim_required") {
+    throw new Error(
+      "Authgear must include the user's email claim in its signed access token. Check the Authgear JWT custom-claims configuration."
+    );
+  }
+  if (!["already_linked", "linked", "new_user"].includes(String(linkStatus))) {
+    throw new Error("Authgear identity linking returned an unexpected result.");
+  }
+
+  // Omit absent optional claims so a login cannot erase an existing profile
+  // name, avatar, or email when the corresponding OIDC scope is unavailable.
+  const profile: {
+    id: string;
+    email?: string;
+    full_name?: string;
+    avatar_url?: string;
+  } = { id: currentUser.sub };
+  if (currentUser.email) profile.email = currentUser.email;
+  if (currentUser.name) profile.full_name = currentUser.name;
+  if (currentUser.picture) profile.avatar_url = currentUser.picture;
+
+  const { error: profileError } = await supabase
+    .from("profiles")
+    .upsert(profile, { onConflict: "id", ignoreDuplicates: false });
+  if (profileError) {
+    throw new Error(`Unable to initialize the Skilldrem profile: ${profileError.message}`);
+  }
+
+  return currentUser;
+}
+
+const initializeAuthgearSessionOnce = createSingleFlight(initializeAuthgearSession);
 
 export function AuthgearProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
@@ -55,87 +155,20 @@ export function AuthgearProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true;
 
-    async function initialize() {
-      const endpoint = process.env.NEXT_PUBLIC_AUTHGEAR_ENDPOINT;
-      const clientID = process.env.NEXT_PUBLIC_AUTHGEAR_CLIENT_ID;
-      if (!endpoint || !clientID) {
-        throw new Error("Authgear endpoint or client ID is missing from environment variables.");
-      }
-
-      const { default: authgear } = await import("@authgear/web");
-      await authgear.configure({
-        endpoint,
-        clientID,
-        sessionType: "refresh_token",
-      });
-
-      const callbackUrl = new URL(window.location.href);
-      if (callbackUrl.searchParams.has("code") || callbackUrl.searchParams.has("error")) {
-        await authgear.finishAuthentication();
-        callbackUrl.searchParams.delete("code");
-        callbackUrl.searchParams.delete("state");
-        callbackUrl.searchParams.delete("error");
-        callbackUrl.searchParams.delete("error_description");
-        window.history.replaceState(
-          {},
-          document.title,
-          callbackUrl.pathname + callbackUrl.search + callbackUrl.hash
-        );
-      }
-
-      let currentUser: AuthgearUser | null = null;
-      if (authgear.sessionState === "AUTHENTICATED") {
-        try {
-          await authgear.refreshAccessTokenIfNeeded();
-          currentUser = toUser(await authgear.fetchUserInfo());
-        } catch {
-          currentUser = null;
-        }
-      }
-
-      if (active && currentUser) {
-        const supabase = createSupabaseClient();
-        // Link a pre-existing Supabase account by verified email before
-        // creating a new profile, so saved chats and learning progress survive.
-        const { data: linkStatus, error: linkError } = await supabase.rpc("link_authgear_identity");
-        if (linkError) {
-          throw new Error(`Unable to link the Authgear identity. Apply the Authgear database migration first: ${linkError.message}`);
-        }
-        if (linkStatus === "verification_required") {
-          throw new Error("Verify your email address in Authgear before signing in to Skilldrem.");
-        }
-        if (linkStatus === "email_claim_required") {
-          throw new Error("Authgear must include the user's email claim in its signed access token. Check the Authgear JWT custom-claims configuration.");
-        }
-
-        const profile = {
-          id: currentUser.sub,
-          email: currentUser.email ?? null,
-          full_name: currentUser.name ?? null,
-          avatar_url: currentUser.picture ?? null,
-        };
-        const { error: profileError } = await supabase
-          .from("profiles")
-          .upsert(profile, { onConflict: "id", ignoreDuplicates: false });
-        if (profileError) {
-          throw new Error(`Unable to initialize the Skilldrem profile: ${profileError.message}`);
-        }
+    initializeAuthgearSessionOnce()
+      .then((currentUser) => {
+        if (!active) return;
         setUser(currentUser);
         setReady(true);
-      } else if (active) {
-        setUser(null);
+      })
+      .catch((cause: unknown) => {
+        if (!active) return;
+        setError(cause instanceof Error ? cause.message : "Authgear initialization failed");
         setReady(true);
-      }
-    }
-
-    initialize().catch((cause: unknown) => {
-      if (!active) return;
-      setError(cause instanceof Error ? cause.message : "Authgear initialization failed");
-      setReady(true);
-      if (window.location.pathname === "/auth/callback") {
-        router.replace("/auth/login?error=authgear");
-      }
-    });
+        if (window.location.pathname === "/auth/callback") {
+          router.replace("/auth/login?error=authgear");
+        }
+      });
 
     return () => {
       active = false;
@@ -150,6 +183,7 @@ export function AuthgearProvider({ children }: { children: ReactNode }) {
     const { default: authgear } = await import("@authgear/web");
     await authgear.startAuthentication({
       redirectURI: `${window.location.origin}/auth/callback`,
+      prompt: "login",
     });
   }, []);
 
