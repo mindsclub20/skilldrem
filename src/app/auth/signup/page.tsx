@@ -7,9 +7,10 @@ import { useAuthgear } from "@/components/auth/AuthgearProvider";
 export default function SignupPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { signup, error: configError } = useAuthgear();
+  const { ready, signup, error: configError } = useAuthgear();
 
   async function handleSignup() {
+    if (!ready || configError) return;
     setLoading(true);
     setError(null);
     try {
@@ -40,10 +41,10 @@ export default function SignupPage() {
           <button
             type="button"
             onClick={() => void handleSignup()}
-            disabled={loading || !!configError}
+            disabled={!ready || loading || !!configError}
             className="w-full h-11 rounded-xl bg-primary text-primary-foreground font-medium disabled:opacity-60"
           >
-            {loading ? "Redirecting to Authgear…" : "Create account with Authgear"}
+            {loading ? "Redirecting to Authgear…" : !ready ? "Preparing secure signup…" : "Create account with Authgear"}
           </button>
         </div>
         <p className="mt-6 text-center text-sm text-muted-foreground">
