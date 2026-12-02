@@ -183,7 +183,6 @@ export function AuthgearProvider({ children }: { children: ReactNode }) {
     const { default: authgear } = await import("@authgear/web");
     await authgear.startAuthentication({
       redirectURI: `${window.location.origin}/auth/callback`,
-      prompt: "login",
     });
   }, []);
 
