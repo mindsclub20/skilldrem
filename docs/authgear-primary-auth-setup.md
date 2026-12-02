@@ -11,13 +11,15 @@ Configure these exact URIs in the Authgear application:
 - Local authorized redirect: `http://localhost:3000/auth/callback`
 - Production authorized redirect: `https://skilldrem.vercel.app/auth/callback`
 - Current Vercel main-branch alias authorized redirect: `https://skilldrem-git-main-bvshyam7-4334.vercel.app/auth/callback`
-- Current Authgear implementation preview redirect: `https://skilldrem-n374j2to6-bvshyam7-4334.vercel.app/auth/callback`
+- Current Authgear implementation branch-preview redirect: `https://skilldrem-git-feature-authgear-primary-auth-bvshyam7-4334.vercel.app/auth/callback`
 - Local post-logout redirect: `http://localhost:3000`
 - Production post-logout redirect: `https://skilldrem.vercel.app`
 - Current Vercel main-branch alias post-logout redirect: `https://skilldrem-git-main-bvshyam7-4334.vercel.app`
-- Preview post-logout redirect: `https://skilldrem-n374j2to6-bvshyam7-4334.vercel.app`
+- Branch-preview post-logout redirect: `https://skilldrem-git-feature-authgear-primary-auth-bvshyam7-4334.vercel.app`
 
 **Verified Vercel state — 26 November 2026:** `skilldrem.vercel.app` is verified and attached to the Skilldrem project. It is an alias of READY production deployment `dpl_3i9p8mkBmoRj4L3oDTeeFkFNzCuM`, built from main commit `1e64467a6812937f87c2215e102452680a17d3ab`. The most recent main-target deployment record is CANCELED, but the earlier READY production deployment remains and retains the production alias. Do not treat the Authgear branch preview as production.
+
+**Verified preview state — 2 December 2026:** the `feature/authgear-primary-auth` branch alias is READY at `https://skilldrem-git-feature-authgear-primary-auth-bvshyam7-4334.vercel.app` (deployment `dpl_29aqRHd8FrcCaMw4CRbDyT3rg2Ko`, commit `36ae4781b41fcdbef38c80f846c1971f792ea47c`). It is a preview only and does not carry the production domain alias. The branch alias is preferred over a deployment-specific URL because it follows the latest deployment on this branch.
 
 Authgear redirect URI matching is exact. Register only the origins intended for testing and production. Preview deployment URLs can change when new deployments are created; update the Authgear allowlist only when a specific preview must be tested.
 
