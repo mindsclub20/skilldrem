@@ -13,6 +13,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createClient as createSupabaseClient } from "@/lib/supabase/client";
 import { safeAuthRedirect } from "@/lib/auth-redirect";
 import { createSingleFlight } from "@/lib/single-flight";
+import { hasAuthgearCallbackResult } from "@/lib/authgear-callback";
 
 export type AuthgearUser = {
   sub: string;
@@ -75,7 +76,7 @@ async function initializeAuthgearSession(): Promise<AuthgearUser | null> {
   });
 
   const callbackUrl = new URL(window.location.href);
-  if (callbackUrl.searchParams.has("code") || callbackUrl.searchParams.has("error")) {
+  if (hasAuthgearCallbackResult(callbackUrl.pathname, callbackUrl.searchParams)) {
     await authgear.finishAuthentication();
     callbackUrl.searchParams.delete("code");
     callbackUrl.searchParams.delete("state");
