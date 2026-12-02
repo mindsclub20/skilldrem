@@ -14,7 +14,7 @@ export default function LoginForm() {
   const callbackError = searchParams.get("error") === "authgear";
 
   async function handleLogin() {
-    if (!ready || configError) return;
+    if (!ready) return;
     setLoading(true);
     setError(null);
     try {
@@ -45,7 +45,7 @@ export default function LoginForm() {
           <button
             type="button"
             onClick={() => void handleLogin()}
-            disabled={!ready || loading || !!configError}
+            disabled={!ready || loading}
             className="w-full h-11 rounded-xl bg-primary text-primary-foreground font-medium disabled:opacity-60"
           >
             {loading ? "Redirecting to Authgear…" : !ready ? "Preparing secure sign-in…" : "Continue with Authgear"}
