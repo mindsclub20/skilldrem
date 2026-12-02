@@ -95,7 +95,9 @@ async function initializeAuthgearSession(): Promise<AuthgearUser | null> {
       // fetchUserInfo also refreshes the SDK's view of the remote session.
       currentUser = toUser(await authgear.fetchUserInfo());
     } catch (cause) {
-      if (authgear.sessionState !== "NO_SESSION") throw cause;
+      // fetchUserInfo updates sessionState; stringify to avoid stale enum
+      // narrowing across the asynchronous SDK call.
+      if (String(authgear.sessionState) !== "NO_SESSION") throw cause;
     }
   }
 
