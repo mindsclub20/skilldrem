@@ -10,7 +10,7 @@ export default function SignupPage() {
   const { ready, signup, error: configError } = useAuthgear();
 
   async function handleSignup() {
-    if (!ready || configError) return;
+    if (!ready) return;
     setLoading(true);
     setError(null);
     try {
@@ -41,7 +41,7 @@ export default function SignupPage() {
           <button
             type="button"
             onClick={() => void handleSignup()}
-            disabled={!ready || loading || !!configError}
+            disabled={!ready || loading}
             className="w-full h-11 rounded-xl bg-primary text-primary-foreground font-medium disabled:opacity-60"
           >
             {loading ? "Redirecting to Authgear…" : !ready ? "Preparing secure signup…" : "Create account with Authgear"}
