@@ -15,8 +15,8 @@ describe("admin overview metrics", () => {
     ]);
   });
 
-  it("explains that the displayed counts are not global totals", () => {
-    expect(ADMIN_OVERVIEW_SCOPE_NOTE).toContain("not global totals");
+  it("explains that the displayed counts are not global project totals", () => {
+    expect(ADMIN_OVERVIEW_SCOPE_NOTE).toContain("not global project totals");
     expect(ADMIN_OVERVIEW_SCOPE_NOTE).toContain("row-level security");
   });
 });
