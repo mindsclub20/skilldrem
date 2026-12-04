@@ -26,6 +26,13 @@ BEGIN
       RAISE EXCEPTION 'anon retains a write or maintenance privilege on public relation %', table_record.relation;
     END IF;
 
+    IF has_table_privilege('authenticated', table_record.relation_oid, 'TRUNCATE')
+      OR has_table_privilege('authenticated', table_record.relation_oid, 'REFERENCES')
+      OR has_table_privilege('authenticated', table_record.relation_oid, 'TRIGGER')
+      OR has_table_privilege('authenticated', table_record.relation_oid, 'MAINTAIN') THEN
+      RAISE EXCEPTION 'authenticated retains a table-level privilege that bypasses row-level controls on public relation %', table_record.relation;
+    END IF;
+
     IF table_record.table_name NOT IN ('journeys', 'resources', 'milestones')
       AND has_table_privilege('anon', table_record.relation_oid, 'SELECT') THEN
       RAISE EXCEPTION 'anon retains table-level SELECT on private public relation %', table_record.relation;
@@ -138,6 +145,19 @@ BEGIN
       AND acl.grantee = 'anon'::regrole
   ) THEN
     RAISE EXCEPTION 'anon retains default privileges on public-schema objects';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_default_acl d
+    CROSS JOIN LATERAL aclexplode(d.defaclacl) acl
+    WHERE d.defaclrole IN ('postgres'::regrole, 'supabase_admin'::regrole)
+      AND d.defaclnamespace = 'public'::regnamespace
+      AND d.defaclobjtype = 'r'
+      AND acl.grantee = 'authenticated'::regrole
+      AND acl.privilege_type IN ('TRUNCATE', 'REFERENCES', 'TRIGGER', 'MAINTAIN')
+  ) THEN
+    RAISE EXCEPTION 'authenticated retains RLS-bypassing default table privileges';
   END IF;
 
   FOR column_record IN
