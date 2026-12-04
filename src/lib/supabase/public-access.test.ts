@@ -166,16 +166,13 @@ describe("anonymous public Supabase access", () => {
     expect(verification).toMatch(/has_function_privilege\('anon'/i);
   });
   it("removes non-row-scoped table privileges from authenticated users", () => {
-    expect(migration).toMatch(
-      /REVOKE\\s+TRUNCATE\\s*,\\s*REFERENCES\\s*,\\s*TRIGGER\\s*,\\s*MAINTAIN\\s+ON ALL TABLES IN SCHEMA public FROM authenticated;/i
+    expect(migration).toContain(
+      "REVOKE TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON ALL TABLES IN SCHEMA public FROM authenticated;"
     );
     for (const role of ["postgres", "supabase_admin"]) {
-      expect(migration).toMatch(
-        new RegExp(
-          "ALTER DEFAULT PRIVILEGES FOR ROLE " + role +
-            " IN SCHEMA public\\s+REVOKE TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON TABLES FROM authenticated;",
-          "i"
-        )
+      expect(migration).toContain(
+        "ALTER DEFAULT PRIVILEGES FOR ROLE " + role +
+          " IN SCHEMA public\\n  REVOKE TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON TABLES FROM authenticated;"
       );
     }
     for (const privilege of ["TRUNCATE", "REFERENCES", "TRIGGER", "MAINTAIN"]) {
