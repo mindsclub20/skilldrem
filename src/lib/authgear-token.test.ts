@@ -3,7 +3,7 @@ import { validateAuthgearClaims } from "./authgear-token";
 
 const config = {
   endpoint: "https://hazard-vaa5a1.authgear.cloud",
-  clientId: "2b273d19926b6daa",
+  clientId: "dc6d6ab3e7130ca5",
 };
 
 const validClaims = {
