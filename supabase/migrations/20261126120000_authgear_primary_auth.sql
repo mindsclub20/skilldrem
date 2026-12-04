@@ -113,12 +113,12 @@ create policy authgear_only_profiles
   on public.profiles as restrictive for all to authenticated
   using (
     (select auth.jwt() ->> 'iss') = 'https://hazard-vaa5a1.authgear.cloud'
-    and (select auth.jwt() ->> 'client_id') = '2b273d19926b6daa'
+    and (select auth.jwt() ->> 'client_id') = 'dc6d6ab3e7130ca5'
     and (select auth.jwt() ->> 'https://authgear.com/claims/user/is_verified') = 'true'
   )
   with check (
     (select auth.jwt() ->> 'iss') = 'https://hazard-vaa5a1.authgear.cloud'
-    and (select auth.jwt() ->> 'client_id') = '2b273d19926b6daa'
+    and (select auth.jwt() ->> 'client_id') = 'dc6d6ab3e7130ca5'
     and (select auth.jwt() ->> 'https://authgear.com/claims/user/is_verified') = 'true'
   );
 
@@ -126,12 +126,12 @@ create policy authgear_only_user_preferences
   on public.user_preferences as restrictive for all to authenticated
   using (
     (select auth.jwt() ->> 'iss') = 'https://hazard-vaa5a1.authgear.cloud'
-    and (select auth.jwt() ->> 'client_id') = '2b273d19926b6daa'
+    and (select auth.jwt() ->> 'client_id') = 'dc6d6ab3e7130ca5'
     and (select auth.jwt() ->> 'https://authgear.com/claims/user/is_verified') = 'true'
   )
   with check (
     (select auth.jwt() ->> 'iss') = 'https://hazard-vaa5a1.authgear.cloud'
-    and (select auth.jwt() ->> 'client_id') = '2b273d19926b6daa'
+    and (select auth.jwt() ->> 'client_id') = 'dc6d6ab3e7130ca5'
     and (select auth.jwt() ->> 'https://authgear.com/claims/user/is_verified') = 'true'
   );
 
@@ -139,12 +139,12 @@ create policy authgear_only_user_journeys
   on public.user_journeys as restrictive for all to authenticated
   using (
     (select auth.jwt() ->> 'iss') = 'https://hazard-vaa5a1.authgear.cloud'
-    and (select auth.jwt() ->> 'client_id') = '2b273d19926b6daa'
+    and (select auth.jwt() ->> 'client_id') = 'dc6d6ab3e7130ca5'
     and (select auth.jwt() ->> 'https://authgear.com/claims/user/is_verified') = 'true'
   )
   with check (
     (select auth.jwt() ->> 'iss') = 'https://hazard-vaa5a1.authgear.cloud'
-    and (select auth.jwt() ->> 'client_id') = '2b273d19926b6daa'
+    and (select auth.jwt() ->> 'client_id') = 'dc6d6ab3e7130ca5'
     and (select auth.jwt() ->> 'https://authgear.com/claims/user/is_verified') = 'true'
   );
 
@@ -152,12 +152,12 @@ create policy authgear_only_ai_sessions
   on public.ai_sessions as restrictive for all to authenticated
   using (
     (select auth.jwt() ->> 'iss') = 'https://hazard-vaa5a1.authgear.cloud'
-    and (select auth.jwt() ->> 'client_id') = '2b273d19926b6daa'
+    and (select auth.jwt() ->> 'client_id') = 'dc6d6ab3e7130ca5'
     and (select auth.jwt() ->> 'https://authgear.com/claims/user/is_verified') = 'true'
   )
   with check (
     (select auth.jwt() ->> 'iss') = 'https://hazard-vaa5a1.authgear.cloud'
-    and (select auth.jwt() ->> 'client_id') = '2b273d19926b6daa'
+    and (select auth.jwt() ->> 'client_id') = 'dc6d6ab3e7130ca5'
     and (select auth.jwt() ->> 'https://authgear.com/claims/user/is_verified') = 'true'
   );
 
@@ -165,12 +165,12 @@ create policy authgear_only_user_milestone_progress
   on public.user_milestone_progress as restrictive for all to authenticated
   using (
     (select auth.jwt() ->> 'iss') = 'https://hazard-vaa5a1.authgear.cloud'
-    and (select auth.jwt() ->> 'client_id') = '2b273d19926b6daa'
+    and (select auth.jwt() ->> 'client_id') = 'dc6d6ab3e7130ca5'
     and (select auth.jwt() ->> 'https://authgear.com/claims/user/is_verified') = 'true'
   )
   with check (
     (select auth.jwt() ->> 'iss') = 'https://hazard-vaa5a1.authgear.cloud'
-    and (select auth.jwt() ->> 'client_id') = '2b273d19926b6daa'
+    and (select auth.jwt() ->> 'client_id') = 'dc6d6ab3e7130ca5'
     and (select auth.jwt() ->> 'https://authgear.com/claims/user/is_verified') = 'true'
   );
 
@@ -178,12 +178,12 @@ create policy authgear_only_journeys
   on public.journeys as restrictive for all to authenticated
   using (
     (select auth.jwt() ->> 'iss') = 'https://hazard-vaa5a1.authgear.cloud'
-    and (select auth.jwt() ->> 'client_id') = '2b273d19926b6daa'
+    and (select auth.jwt() ->> 'client_id') = 'dc6d6ab3e7130ca5'
     and (select auth.jwt() ->> 'https://authgear.com/claims/user/is_verified') = 'true'
   )
   with check (
     (select auth.jwt() ->> 'iss') = 'https://hazard-vaa5a1.authgear.cloud'
-    and (select auth.jwt() ->> 'client_id') = '2b273d19926b6daa'
+    and (select auth.jwt() ->> 'client_id') = 'dc6d6ab3e7130ca5'
     and (select auth.jwt() ->> 'https://authgear.com/claims/user/is_verified') = 'true'
   );
 
@@ -191,12 +191,12 @@ create policy authgear_only_milestones
   on public.milestones as restrictive for all to authenticated
   using (
     (select auth.jwt() ->> 'iss') = 'https://hazard-vaa5a1.authgear.cloud'
-    and (select auth.jwt() ->> 'client_id') = '2b273d19926b6daa'
+    and (select auth.jwt() ->> 'client_id') = 'dc6d6ab3e7130ca5'
     and (select auth.jwt() ->> 'https://authgear.com/claims/user/is_verified') = 'true'
   )
   with check (
     (select auth.jwt() ->> 'iss') = 'https://hazard-vaa5a1.authgear.cloud'
-    and (select auth.jwt() ->> 'client_id') = '2b273d19926b6daa'
+    and (select auth.jwt() ->> 'client_id') = 'dc6d6ab3e7130ca5'
     and (select auth.jwt() ->> 'https://authgear.com/claims/user/is_verified') = 'true'
   );
 
@@ -204,12 +204,12 @@ create policy authgear_only_resources
   on public.resources as restrictive for all to authenticated
   using (
     (select auth.jwt() ->> 'iss') = 'https://hazard-vaa5a1.authgear.cloud'
-    and (select auth.jwt() ->> 'client_id') = '2b273d19926b6daa'
+    and (select auth.jwt() ->> 'client_id') = 'dc6d6ab3e7130ca5'
     and (select auth.jwt() ->> 'https://authgear.com/claims/user/is_verified') = 'true'
   )
   with check (
     (select auth.jwt() ->> 'iss') = 'https://hazard-vaa5a1.authgear.cloud'
-    and (select auth.jwt() ->> 'client_id') = '2b273d19926b6daa'
+    and (select auth.jwt() ->> 'client_id') = 'dc6d6ab3e7130ca5'
     and (select auth.jwt() ->> 'https://authgear.com/claims/user/is_verified') = 'true'
   );
 
@@ -238,7 +238,7 @@ begin
     raise exception 'Authenticated role required';
   end if;
 
-  if auth.jwt() ->> 'client_id' <> '2b273d19926b6daa' then
+  if auth.jwt() ->> 'client_id' <> 'dc6d6ab3e7130ca5' then
     raise exception 'Untrusted Authgear client';
   end if;
 
