@@ -23,7 +23,7 @@ begin
     raise exception 'Untrusted identity issuer' using errcode = '42501';
   end if;
 
-  if auth.jwt() ->> 'client_id' <> '2b273d19926b6daa' then
+  if auth.jwt() ->> 'client_id' <> 'dc6d6ab3e7130ca5' then
     raise exception 'Untrusted Authgear client' using errcode = '42501';
   end if;
 
