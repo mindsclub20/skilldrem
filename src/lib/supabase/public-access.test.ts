@@ -169,12 +169,11 @@ describe("anonymous public Supabase access", () => {
     expect(migration).toContain(
       "REVOKE TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON ALL TABLES IN SCHEMA public FROM authenticated;"
     );
-    for (const role of ["postgres", "supabase_admin"]) {
-      expect(migration).toContain(
-        "ALTER DEFAULT PRIVILEGES FOR ROLE " + role +
-          " IN SCHEMA public\\n  REVOKE TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON TABLES FROM authenticated;"
-      );
-    }
+    const authenticatedDefaultRevoke =
+      "REVOKE TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON TABLES FROM authenticated;";
+    expect(migration.split(authenticatedDefaultRevoke)).toHaveLength(3);
+    expect(migration).toContain("ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public");
+    expect(migration).toContain("ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public");
     for (const privilege of ["TRUNCATE", "REFERENCES", "TRIGGER", "MAINTAIN"]) {
       expect(verification).toContain(
         "has_table_privilege('authenticated', table_record.relation_oid, '" + privilege + "')"
