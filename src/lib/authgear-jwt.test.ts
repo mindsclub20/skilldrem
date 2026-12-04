@@ -8,7 +8,7 @@ import {
 import { verifyAuthgearAccessToken } from "./authgear-jwt";
 
 const endpoint = "https://hazard-vaa5a1.authgear.cloud";
-const config = { endpoint, clientId: "2b273d19926b6daa" };
+const config = { endpoint, clientId: "dc6d6ab3e7130ca5" };
 const subject = "e3079029-f123-4c56-80c1-c2cd63a5b6af";
 
 async function makeKeySet() {
