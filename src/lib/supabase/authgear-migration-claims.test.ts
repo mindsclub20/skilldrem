@@ -30,9 +30,9 @@ describe("Authgear SQL claim validation", () => {
 
   it("fails closed for missing subject and verified-email claims", () => {
     expect(linkFunction).toMatch(/authgear_subject\s+is\s+null\s+or\s+auth\.uid\(\)\s+is\s+distinct\s+from\s+authgear_subject/i);
-    expect(linkFunction).toMatch(/coalesce\([\s\S]*?is_verified[\s\S]*?,'false'\)\s*<>\s*'true'/i);
+    expect(linkFunction).toMatch(/coalesce\([\s\S]*?is_verified[\s\S]*?\s*,\s*'false'\)\s*<>\s*'true'/i);
     expect(linkFunction).toMatch(/verified_email\s+is\s+null/i);
     expect(saveFunction).toMatch(/authgear_subject\s+is\s+null\s+or\s+auth\.uid\(\)\s+is\s+distinct\s+from\s+authgear_subject/i);
-    expect(saveFunction).toMatch(/coalesce\([\s\S]*?is_verified[\s\S]*?,'false'\)\s*<>\s*'true'/i);
+    expect(saveFunction).toMatch(/coalesce\([\s\S]*?is_verified[\s\S]*?\s*,\s*'false'\)\s*<>\s*'true'/i);
   });
 });
