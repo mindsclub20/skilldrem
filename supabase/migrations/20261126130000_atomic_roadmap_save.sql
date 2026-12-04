@@ -19,15 +19,15 @@ declare
   milestone_count integer;
   milestone jsonb;
 begin
-  if auth.jwt() ->> 'iss' <> 'https://hazard-vaa5a1.authgear.cloud' then
+  if auth.jwt() ->> 'iss' IS DISTINCT FROM 'https://hazard-vaa5a1.authgear.cloud' then
     raise exception 'Untrusted identity issuer' using errcode = '42501';
   end if;
 
-  if auth.jwt() ->> 'client_id' <> 'dc6d6ab3e7130ca5' then
+  if auth.jwt() ->> 'client_id' IS DISTINCT FROM 'dc6d6ab3e7130ca5' then
     raise exception 'Untrusted Authgear client' using errcode = '42501';
   end if;
 
-  if auth.jwt() ->> 'role' <> 'authenticated' then
+  if auth.jwt() ->> 'role' IS DISTINCT FROM 'authenticated' then
     raise exception 'Authenticated role required' using errcode = '42501';
   end if;
 
