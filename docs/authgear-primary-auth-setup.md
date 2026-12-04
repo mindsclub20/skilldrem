@@ -27,7 +27,7 @@ The Authgear access token must contain:
 
 - `iss`: `https://hazard-vaa5a1.authgear.cloud`
 - `aud`: the Authgear project endpoint (Authgear's JWT access-token documentation specifies the project endpoint as the access-token audience; the client ID is a separate `client_id` claim)
-- `client_id`: `2b273d19926b6daa`
+- `client_id`: `dc6d6ab3e7130ca5`
 - `sub`: a UUID
 - `role`: `authenticated`
 - `email`: present in the JWT for verified-email account linking
@@ -71,7 +71,7 @@ Authgear documents its generated `sub` as a UUID. The server also rejects non-UU
 Set these for the Skilldrem deployment:
 
 - `NEXT_PUBLIC_AUTHGEAR_ENDPOINT=https://hazard-vaa5a1.authgear.cloud`
-- `NEXT_PUBLIC_AUTHGEAR_CLIENT_ID=2b273d19926b6daa`
+- `NEXT_PUBLIC_AUTHGEAR_CLIENT_ID=dc6d6ab3e7130ca5`
 - `NEXT_PUBLIC_SUPABASE_URL=https://ugabwprhvvwapjdzkieq.supabase.co`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY=<the project's publishable/anon key>` — required by the browser Supabase client; this public key is designed to be exposed and must be protected by RLS.
 - `SUPABASE_ANON_KEY=<the same publishable/anon key>` — server-side alias used by protected API routes; the server falls back to the public variable if this alias is absent.
