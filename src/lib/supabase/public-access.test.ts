@@ -165,4 +165,25 @@ describe("anonymous public Supabase access", () => {
     expect(verification).toMatch(/has_sequence_privilege\('anon'/i);
     expect(verification).toMatch(/has_function_privilege\('anon'/i);
   });
+  it("removes non-row-scoped table privileges from authenticated users", () => {
+    expect(migration).toMatch(
+      /REVOKE\\s+TRUNCATE\\s*,\\s*REFERENCES\\s*,\\s*TRIGGER\\s*,\\s*MAINTAIN\\s+ON ALL TABLES IN SCHEMA public FROM authenticated;/i
+    );
+    for (const role of ["postgres", "supabase_admin"]) {
+      expect(migration).toMatch(
+        new RegExp(
+          "ALTER DEFAULT PRIVILEGES FOR ROLE " + role +
+            " IN SCHEMA public\\s+REVOKE TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON TABLES FROM authenticated;",
+          "i"
+        )
+      );
+    }
+    for (const privilege of ["TRUNCATE", "REFERENCES", "TRIGGER", "MAINTAIN"]) {
+      expect(verification).toContain(
+        "has_table_privilege('authenticated', table_record.relation_oid, '" + privilege + "')"
+      );
+    }
+    expect(verification).toContain("acl.grantee = 'authenticated'::regrole");
+  });
+
 });
