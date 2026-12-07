@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { Logo } from "@/components/brand/Logo";
+import { privacyNotice } from "@/lib/privacy-notice";
 
 export const metadata = {
-  title: "Privacy",
-  description: "Skilldrem privacy policy overview.",
+  title: "Privacy notice (draft)",
+  description: "Draft privacy notice; provider, retention, and request details require operator verification.",
 };
 
 export default function PrivacyPage() {
@@ -15,19 +16,18 @@ export default function PrivacyPage() {
         </div>
       </header>
       <main className="mx-auto max-w-3xl px-4 py-12 prose prose-neutral dark:prose-invert">
-        <h1>Privacy</h1>
-        <p>
-          Skilldrem stores account and learning data needed to run the product: profile details, preferences,
-          saved roadmaps, progress, and AI conversation history associated with your account.
-        </p>
-        <p>
-          Authentication may be provided by configured identity providers. AI features send prompts to third-party
-          model providers under their terms. We do not sell personal learning data.
-        </p>
-        <p>
-          You may request account deletion and export of personal learning data through the product or by contacting
-          the operator. This page is a product baseline and should be reviewed by counsel before public launch.
-        </p>
+        <h1>Privacy notice (draft)</h1>
+        <p>{privacyNotice.dataUse}</p>
+        <p>{privacyNotice.dataSharing}</p>
+        <section>
+          <h2>Account deletion and data export</h2>
+          <p>{privacyNotice.accountControls}</p>
+        </section>
+        <section>
+          <h2>Privacy contact</h2>
+          <p>{privacyNotice.contact}</p>
+        </section>
+        <p role="note">{privacyNotice.status}</p>
         <p>
           <Link href="/">← Home</Link>
         </p>
