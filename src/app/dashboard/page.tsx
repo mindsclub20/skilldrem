@@ -45,7 +45,7 @@ export default function DashboardPage() {
           .maybeSingle(),
         supabase
           .from("user_journeys")
-          .select("id, progress_percent, journeys(title)")
+          .select("id, progress_percent, journeys(id, title)")
           .eq("user_id", userId)
           .order("updated_at", { ascending: false })
           .limit(10),
