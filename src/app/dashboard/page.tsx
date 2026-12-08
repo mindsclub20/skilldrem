@@ -12,7 +12,7 @@ type Profile = {
 type Journey = {
   id: string;
   progress_percent?: number;
-  journeys?: { title?: string } | null;
+  journeys?: { id?: string; title?: string } | null;
 };
 type Chat = {
   id: string;
@@ -45,7 +45,7 @@ export default function DashboardPage() {
           .maybeSingle(),
         supabase
           .from("user_journeys")
-          .select("id, progress_percent, journeys(title)")
+          .select("id, progress_percent, journeys(id, title)")
           .eq("user_id", userId)
           .order("updated_at", { ascending: false })
           .limit(10),
@@ -139,6 +139,14 @@ export default function DashboardPage() {
                   <div className="mt-3 h-2 rounded-full bg-muted overflow-hidden">
                     <div className="h-full bg-accent rounded-full" style={{ width: `${Math.min(100, Math.max(0, Number(uj.progress_percent ?? 0)))}%` }} />
                   </div>
+                  {uj.journeys?.id && (
+                    <Link
+                      href={`/workspace?journey_id=${encodeURIComponent(uj.journeys.id)}`}
+                      className="mt-3 inline-flex text-sm font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+                    >
+                      Resume roadmap →
+                    </Link>
+                  )}
                 </li>
               ))}
             </ul>
