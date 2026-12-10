@@ -31,10 +31,10 @@ begin
     raise exception 'authenticated must be able to execute the progress RPC';
   end if;
 
-  if pg_catalog.position('https://hazard-vaa5a1.authgear.cloud' in v_definition) = 0
-     or pg_catalog.position('dc6d6ab3e7130ca5' in v_definition) = 0
-     or pg_catalog.position('https://authgear.com/claims/user/is_verified' in v_definition) = 0
-     or pg_catalog.position('auth.uid()' in v_definition) = 0 then
+  if pg_catalog.strpos(v_definition, 'https://hazard-vaa5a1.authgear.cloud') = 0
+     or pg_catalog.strpos(v_definition, 'dc6d6ab3e7130ca5') = 0
+     or pg_catalog.strpos(v_definition, 'https://authgear.com/claims/user/is_verified') = 0
+     or pg_catalog.strpos(v_definition, 'auth.uid()') = 0 then
     raise exception 'Progress RPC is missing one or more Authgear identity checks';
   end if;
 end;
