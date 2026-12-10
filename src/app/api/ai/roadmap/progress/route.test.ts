@@ -1,0 +1,228 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { getAuthgearSupabaseMock } = vi.hoisted(() => ({
+  getAuthgearSupabaseMock: vi.fn(),
+}));
+
+vi.mock("@/lib/authgear-server", () => ({
+  getAuthgearSupabase: getAuthgearSupabaseMock,
+}));
+
+import { GET, POST } from "./route";
+
+const userId = "11111111-1111-4111-8111-111111111111";
+const journeyId = "22222222-2222-4222-8222-222222222222";
+const milestoneId = "33333333-3333-4333-8333-333333333333";
+
+function makePostRequest(body: unknown) {
+  return new Request("http://localhost/api/ai/roadmap/progress", {
+    method: "POST",
+    headers: {
+      authorization: "Bearer test-token",
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+function makeGetRequest() {
+  return new Request(
+    `http://localhost/api/ai/roadmap/progress?journey_id=${journeyId}`,
+    { headers: { authorization: "Bearer test-token" } },
+  );
+}
+
+function setupRpc(result: { data: unknown; error: unknown }) {
+  const rpc = vi.fn().mockResolvedValue(result);
+  getAuthgearSupabaseMock.mockResolvedValue({
+    supabase: { rpc },
+    user: { id: userId },
+  });
+  return rpc;
+}
+
+function makeQuery(result: { data: unknown; error: unknown }) {
+  const query: any = {
+    select: vi.fn(() => query),
+    eq: vi.fn(() => query),
+    order: vi.fn(() => query),
+    maybeSingle: vi.fn().mockResolvedValue(result),
+    then: (resolve: (value: typeof result) => unknown, reject?: (reason: unknown) => unknown) =>
+      Promise.resolve(result).then(resolve, reject),
+  };
+  return query;
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe("POST /api/ai/roadmap/progress", () => {
+  it("uses the atomic Authgear RPC for a single milestone update", async () => {
+    const rpcResult = {
+      journey_id: journeyId,
+      updated: 1,
+      progress_percent: 50,
+      done_count: 1,
+      total_count: 2,
+    };
+    const rpc = setupRpc({ data: rpcResult, error: null });
+
+    const response = await POST(
+      makePostRequest({
+        journey_id: journeyId,
+        milestone_id: milestoneId,
+        completed: true,
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(rpc).toHaveBeenCalledWith("set_authgear_roadmap_progress", {
+      p_journey_id: journeyId,
+      p_updates: [{ milestone_id: milestoneId, completed: true }],
+    });
+    expect(await response.json()).toMatchObject({ ok: true, ...rpcResult });
+  });
+
+  it("passes validated batch updates to the atomic RPC", async () => {
+    const rpc = setupRpc({
+      data: {
+        journey_id: journeyId,
+        updated: 2,
+        progress_percent: 50,
+        done_count: 1,
+        total_count: 2,
+      },
+      error: null,
+    });
+
+    const response = await POST(
+      makePostRequest({
+        journey_id: journeyId,
+        updates: [
+          { position: 0, completed: true },
+          { milestone_id: milestoneId, completed: false },
+        ],
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(rpc).toHaveBeenCalledWith("set_authgear_roadmap_progress", {
+      p_journey_id: journeyId,
+      p_updates: [
+        { position: 0, completed: true },
+        { milestone_id: milestoneId, completed: false },
+      ],
+    });
+  });
+
+  it("rejects malformed updates without calling the database", async () => {
+    const rpc = setupRpc({ data: null, error: null });
+
+    const response = await POST(
+      makePostRequest({
+        journey_id: journeyId,
+        updates: [{ position: -1, completed: "yes" }],
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("requires a journey ID", async () => {
+    const rpc = setupRpc({ data: null, error: null });
+    const response = await POST(makePostRequest({ milestone_id: milestoneId, completed: true }));
+
+    expect(response.status).toBe(400);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("reports a missing progress RPC as a migration requirement", async () => {
+    setupRpc({
+      data: null,
+      error: {
+        code: "PGRST202",
+        message: "Could not find the function public.set_authgear_roadmap_progress in the schema cache",
+      },
+    });
+
+    const response = await POST(
+      makePostRequest({
+        journey_id: journeyId,
+        milestone_id: milestoneId,
+        completed: true,
+      }),
+    );
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ code: "MIGRATION_REQUIRED" });
+  });
+
+  it("maps inaccessible journeys to 404", async () => {
+    setupRpc({ data: null, error: { code: "P0002", message: "Journey not found" } });
+
+    const response = await POST(
+      makePostRequest({
+        journey_id: journeyId,
+        milestone_id: milestoneId,
+        completed: true,
+      }),
+    );
+
+    expect(response.status).toBe(404);
+  });
+
+  it("maps rejected identity claims to 403", async () => {
+    setupRpc({ data: null, error: { code: "42501", message: "Untrusted identity" } });
+
+    const response = await POST(
+      makePostRequest({
+        journey_id: journeyId,
+        milestone_id: milestoneId,
+        completed: true,
+      }),
+    );
+
+    expect(response.status).toBe(403);
+  });
+});
+
+describe("GET /api/ai/roadmap/progress", () => {
+  it("does not treat an enrollment lookup error as an un-enrolled user", async () => {
+    const enrollmentQuery = makeQuery({
+      data: null,
+      error: { code: "XX000", message: "database unavailable" },
+    });
+    const from = vi.fn(() => enrollmentQuery);
+    getAuthgearSupabaseMock.mockResolvedValue({
+      supabase: { from },
+      user: { id: userId },
+    });
+
+    const response = await GET(makeGetRequest());
+
+    expect(response.status).toBe(500);
+    expect(from).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not turn an ownership lookup error into a 404", async () => {
+    const enrollmentQuery = makeQuery({ data: null, error: null });
+    const ownershipQuery = makeQuery({
+      data: null,
+      error: { code: "XX000", message: "database unavailable" },
+    });
+    const from = vi.fn()
+      .mockReturnValueOnce(enrollmentQuery)
+      .mockReturnValueOnce(ownershipQuery);
+    getAuthgearSupabaseMock.mockResolvedValue({
+      supabase: { from },
+      user: { id: userId },
+    });
+
+    const response = await GET(makeGetRequest());
+
+    expect(response.status).toBe(500);
+    expect(from).toHaveBeenCalledTimes(2);
+  });
+});
