@@ -41,15 +41,22 @@ function setupRpc(result: { data: unknown; error: unknown }) {
   return rpc;
 }
 
-function makeQuery(result: { data: unknown; error: unknown }) {
-  const query: any = {
-    select: vi.fn(() => query),
-    eq: vi.fn(() => query),
-    order: vi.fn(() => query),
-    maybeSingle: vi.fn().mockResolvedValue(result),
-    then: (resolve: (value: typeof result) => unknown, reject?: (reason: unknown) => unknown) =>
-      Promise.resolve(result).then(resolve, reject),
-  };
+type QueryResult = {
+  data: unknown;
+  error: { code?: string; message?: string } | null;
+};
+
+type QueryBuilder = {
+  select: () => QueryBuilder;
+  eq: () => QueryBuilder;
+  maybeSingle: () => Promise<QueryResult>;
+};
+
+function makeQuery(result: QueryResult): QueryBuilder {
+  const query = {} as QueryBuilder;
+  query.select = vi.fn(() => query);
+  query.eq = vi.fn(() => query);
+  query.maybeSingle = vi.fn(async () => result);
   return query;
 }
 
