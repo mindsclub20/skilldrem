@@ -25,9 +25,9 @@ function makePostRequest(body: unknown) {
   });
 }
 
-function makeGetRequest() {
+function makeGetRequest(requestJourneyId = journeyId) {
   return new Request(
-    `http://localhost/api/ai/roadmap/progress?journey_id=${journeyId}`,
+    `http://localhost/api/ai/roadmap/progress?journey_id=${requestJourneyId}`,
     { headers: { authorization: "Bearer test-token" } },
   );
 }
@@ -145,6 +145,21 @@ describe("POST /api/ai/roadmap/progress", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
+  it("rejects a malformed journey ID without calling the atomic RPC", async () => {
+    const rpc = setupRpc({ data: null, error: null });
+
+    const response = await POST(
+      makePostRequest({
+        journey_id: "not-a-uuid",
+        milestone_id: milestoneId,
+        completed: true,
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
   it("reports a missing progress RPC as a migration requirement", async () => {
     setupRpc({
       data: null,
@@ -196,6 +211,19 @@ describe("POST /api/ai/roadmap/progress", () => {
 });
 
 describe("GET /api/ai/roadmap/progress", () => {
+  it("rejects a malformed journey ID before querying Supabase", async () => {
+    const from = vi.fn();
+    getAuthgearSupabaseMock.mockResolvedValue({
+      supabase: { from },
+      user: { id: userId },
+    });
+
+    const response = await GET(makeGetRequest("not-a-uuid"));
+
+    expect(response.status).toBe(400);
+    expect(from).not.toHaveBeenCalled();
+  });
+
   it("does not treat an enrollment lookup error as an un-enrolled user", async () => {
     const enrollmentQuery = makeQuery({
       data: null,
