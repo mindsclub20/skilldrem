@@ -3,6 +3,8 @@ import { getAuthgearSupabase } from "@/lib/authgear-server";
 
 export const runtime = "nodejs";
 
+const UUID_PATTERN = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+
 type ProgressUpdate = {
   milestone_id?: string;
   position?: number;
@@ -26,6 +28,9 @@ export async function GET(request: Request) {
 
     const journeyId = new URL(request.url).searchParams.get("journey_id")?.trim();
     if (!journeyId) return NextResponse.json({ error: "journey_id required" }, { status: 400 });
+    if (!UUID_PATTERN.test(journeyId)) {
+      return NextResponse.json({ error: "journey_id must be a valid UUID" }, { status: 400 });
+    }
 
     const { data: enrollment, error: enrollmentError } = await supabase
       .from("user_journeys")
@@ -133,6 +138,9 @@ export async function POST(request: Request) {
 
     const journeyId = typeof body.journey_id === "string" ? body.journey_id.trim() : "";
     if (!journeyId) return NextResponse.json({ error: "journey_id required" }, { status: 400 });
+    if (!UUID_PATTERN.test(journeyId)) {
+      return NextResponse.json({ error: "journey_id must be a valid UUID" }, { status: 400 });
+    }
 
     if (body.updates !== undefined && !Array.isArray(body.updates)) {
       return NextResponse.json({ error: "updates must be an array" }, { status: 400 });
