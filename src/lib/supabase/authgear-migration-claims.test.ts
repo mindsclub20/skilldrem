@@ -35,4 +35,26 @@ describe("Authgear SQL claim validation", () => {
     expect(saveFunction).toMatch(/authgear_subject\s+is\s+null\s+or\s+auth\.uid\(\)\s+is\s+distinct\s+from\s+authgear_subject/i);
     expect(saveFunction).toMatch(/coalesce\([\s\S]*?is_verified[\s\S]*?\s*,\s*'false'\)\s*<>\s*'true'/i);
   });
+
+  it("revokes explicit authenticated defaults on future public functions and sequences", () => {
+    for (const role of ["postgres", "supabase_admin"]) {
+      const functionDefaultPattern =
+        "ALTER DEFAULT PRIVILEGES FOR ROLE " + role +
+        " IN SCHEMA public\\s+REVOKE EXECUTE ON FUNCTIONS FROM authenticated;";
+      const sequenceDefaultPattern =
+        "ALTER DEFAULT PRIVILEGES FOR ROLE " + role +
+        " IN SCHEMA public\\s+REVOKE ALL ON SEQUENCES FROM authenticated;";
+
+      expect(primaryAuthMigration).toMatch(new RegExp(functionDefaultPattern, "i"));
+      expect(primaryAuthMigration).toMatch(new RegExp(sequenceDefaultPattern, "i"));
+    }
+
+    expect(primaryAuthMigration).toMatch(
+      /REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM authenticated;/i
+    );
+    expect(primaryAuthMigration).toMatch(
+      /REVOKE ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public FROM authenticated;/i
+    );
+  });
+
 });

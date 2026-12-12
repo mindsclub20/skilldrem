@@ -122,6 +122,12 @@ BEGIN
       OR has_sequence_privilege('anon', sequence_record.relation, 'UPDATE') THEN
       RAISE EXCEPTION 'anon retains a privilege on public sequence %', sequence_record.relation;
     END IF;
+
+    IF has_sequence_privilege('authenticated', sequence_record.relation, 'USAGE')
+      OR has_sequence_privilege('authenticated', sequence_record.relation, 'SELECT')
+      OR has_sequence_privilege('authenticated', sequence_record.relation, 'UPDATE') THEN
+      RAISE EXCEPTION 'authenticated retains an unapproved privilege on public sequence %', sequence_record.relation;
+    END IF;
   END LOOP;
 
   IF EXISTS (
@@ -133,6 +139,22 @@ BEGIN
       AND has_function_privilege('anon', p.oid, 'EXECUTE')
   ) THEN
     RAISE EXCEPTION 'anon retains EXECUTE on a public-schema function';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND p.prokind = 'f'
+      AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
+      AND p.proname NOT IN (
+        'link_authgear_identity',
+        'create_authgear_journey',
+        'set_authgear_roadmap_progress'
+      )
+  ) THEN
+    RAISE EXCEPTION 'authenticated retains EXECUTE on an unapproved public-schema function';
   END IF;
 
   IF EXISTS (
@@ -158,6 +180,31 @@ BEGIN
       AND acl.privilege_type IN ('TRUNCATE', 'REFERENCES', 'TRIGGER', 'MAINTAIN')
   ) THEN
     RAISE EXCEPTION 'authenticated retains RLS-bypassing default table privileges';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_default_acl d
+    CROSS JOIN LATERAL aclexplode(d.defaclacl) acl
+    WHERE d.defaclrole IN ('postgres'::regrole, 'supabase_admin'::regrole)
+      AND d.defaclnamespace = 'public'::regnamespace
+      AND d.defaclobjtype = 'f'
+      AND acl.grantee = 'authenticated'::regrole
+      AND acl.privilege_type = 'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'authenticated retains default EXECUTE on public-schema functions';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_default_acl d
+    CROSS JOIN LATERAL aclexplode(d.defaclacl) acl
+    WHERE d.defaclrole IN ('postgres'::regrole, 'supabase_admin'::regrole)
+      AND d.defaclnamespace = 'public'::regnamespace
+      AND d.defaclobjtype = 'S'
+      AND acl.grantee = 'authenticated'::regrole
+  ) THEN
+    RAISE EXCEPTION 'authenticated retains default privileges on public-schema sequences';
   END IF;
 
   FOR column_record IN
