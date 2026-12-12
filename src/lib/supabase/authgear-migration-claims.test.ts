@@ -48,6 +48,14 @@ describe("Authgear SQL claim validation", () => {
       expect(primaryAuthMigration).toMatch(new RegExp(functionDefaultPattern, "i"));
       expect(primaryAuthMigration).toMatch(new RegExp(sequenceDefaultPattern, "i"));
     }
+
+    expect(primaryAuthMigration).toMatch(
+      /REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM authenticated;/i
+    );
+    expect(primaryAuthMigration).toMatch(
+      /REVOKE ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public FROM authenticated;/i
+    );
+    }
   });
 
 });
