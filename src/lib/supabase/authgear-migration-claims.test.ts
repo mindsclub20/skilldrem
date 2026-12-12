@@ -55,7 +55,6 @@ describe("Authgear SQL claim validation", () => {
     expect(primaryAuthMigration).toMatch(
       /REVOKE ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public FROM authenticated;/i
     );
-    }
   });
 
 });
