@@ -64,7 +64,7 @@ describe("Authgear SQL claim validation", () => {
 
   it("checks every public routine and allows only exact approved RPC signatures", () => {
     const routineKindChecks =
-      accessVerification.match(/p\.prokind\s+IN\s*\(\s*'f'\s*,\s*'p'\s*\)/gi) ?? [];
+      accessVerification.match(/p\.prokind\s+IN\s*\(\s*'f'\s*,\s*'p'\s*,\s*'a'\s*,\s*'w'\s*\)/gi) ?? [];
 
     expect(routineKindChecks).toHaveLength(2);
     expect(accessVerification).toMatch(
