@@ -38,23 +38,6 @@ describe("Authgear SQL claim validation", () => {
 
   it("revokes explicit authenticated defaults on future public functions and sequences", () => {
     for (const role of ["postgres", "supabase_admin"]) {
-      expect(primaryAuthMigration).toMatch(
-        new RegExp(
-          `ALTER DEFAULT PRIVILEGES FOR ROLE ${role} IN SCHEMA public\\s+REVOKE EXECUTE ON FUNCTIONS FROM authenticated;`,
-          "i"
-        )
-      );
-      expect(primaryAuthMigration).toMatch(
-        new RegExp(
-          `ALTER DEFAULT PRIVILEGES FOR ROLE ${role} IN SCHEMA public\\s+REVOKE ALL ON SEQUENCES FROM authenticated;`,
-          "i"
-        )
-      );
-    }
-  });
-
-  it("revokes explicit authenticated defaults on future public functions and sequences", () => {
-    for (const role of ["postgres", "supabase_admin"]) {
       const functionDefaultPattern =
         "ALTER DEFAULT PRIVILEGES FOR ROLE " + role +
         " IN SCHEMA public\\s+REVOKE EXECUTE ON FUNCTIONS FROM authenticated;";
