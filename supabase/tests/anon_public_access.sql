@@ -135,7 +135,7 @@ BEGIN
     FROM pg_proc p
     JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public'
-      AND p.prokind = 'f'
+      AND p.prokind IN ('f', 'p', 'a', 'w')
       AND has_function_privilege('anon', p.oid, 'EXECUTE')
   ) THEN
     RAISE EXCEPTION 'anon retains EXECUTE on a public-schema function';
@@ -146,12 +146,12 @@ BEGIN
     FROM pg_proc p
     JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public'
-      AND p.prokind = 'f'
+      AND p.prokind IN ('f', 'p', 'a', 'w')
       AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
-      AND p.proname NOT IN (
-        'link_authgear_identity',
-        'create_authgear_journey',
-        'set_authgear_roadmap_progress'
+      AND p.oid NOT IN (
+        'public.link_authgear_identity()'::regprocedure,
+        'public.create_authgear_journey(jsonb, jsonb)'::regprocedure,
+        'public.set_authgear_roadmap_progress(uuid, jsonb)'::regprocedure
       )
   ) THEN
     RAISE EXCEPTION 'authenticated retains EXECUTE on an unapproved public-schema function';
