@@ -73,6 +73,18 @@ describe("Authgear SQL claim validation", () => {
     expect(accessVerification).not.toMatch(/p\.proname\s+NOT\s+IN/i);
   });
 
+  it("requires authenticated execution for every approved Authgear RPC", () => {
+    const requiredRpcGrants = [
+      /has_function_privilege\\s*\\(\\s*'authenticated'\\s*,\\s*'public\\.link_authgear_identity\\(\\)'::regprocedure\\s*,\\s*'EXECUTE'\\s*\\)/i,
+      /has_function_privilege\\s*\\(\\s*'authenticated'\\s*,\\s*'public\\.create_authgear_journey\\(jsonb,\\s*jsonb\\)'::regprocedure\\s*,\\s*'EXECUTE'\\s*\\)/i,
+      /has_function_privilege\\s*\\(\\s*'authenticated'\\s*,\\s*'public\\.set_authgear_roadmap_progress\\(uuid,\\s*jsonb\\)'::regprocedure\\s*,\\s*'EXECUTE'\\s*\\)/i,
+    ];
+
+    for (const grantCheck of requiredRpcGrants) {
+      expect(accessVerification).toMatch(grantCheck);
+    }
+  });
+
   it("checks that PUBLIC cannot execute any public routine", () => {
     expect(accessVerification).toMatch(
       /aclexplode\s*\(\s*coalesce\s*\(\s*p\.proacl\s*,\s*acldefault\s*\(\s*'f'\s*,\s*p\.proowner\s*\)\s*\)\s*\)/i
