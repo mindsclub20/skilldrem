@@ -1,6 +1,9 @@
--- Run only after applying 20261126120000_authgear_primary_auth.sql.
+-- Run only after applying all Authgear migrations in order:
+--   20261126120000_authgear_primary_auth.sql
+--   20261126130000_atomic_roadmap_save.sql
+--   20261210120000_authgear_atomic_roadmap_progress.sql
 -- Read-only post-migration verification. Raises if anon retains broad grants
--- or can read columns outside the published journeys/resources/milestones views.
+-- or can read columns outside the published journeys/resources/milestones projections.
 DO $$
 DECLARE
   table_record record;
