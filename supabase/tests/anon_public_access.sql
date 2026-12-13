@@ -170,6 +170,24 @@ BEGIN
     RAISE EXCEPTION 'authenticated retains EXECUTE on an unapproved public-schema function';
   END IF;
 
+  IF NOT has_function_privilege(
+    'authenticated',
+    'public.link_authgear_identity()'::regprocedure,
+    'EXECUTE'
+  )
+  OR NOT has_function_privilege(
+    'authenticated',
+    'public.create_authgear_journey(jsonb, jsonb)'::regprocedure,
+    'EXECUTE'
+  )
+  OR NOT has_function_privilege(
+    'authenticated',
+    'public.set_authgear_roadmap_progress(uuid, jsonb)'::regprocedure,
+    'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'authenticated cannot execute a required Authgear RPC';
+  END IF;
+
   IF EXISTS (
     SELECT 1
     FROM pg_default_acl d
