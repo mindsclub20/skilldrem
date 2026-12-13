@@ -75,9 +75,9 @@ describe("Authgear SQL claim validation", () => {
 
   it("requires authenticated execution for every approved Authgear RPC", () => {
     const requiredRpcGrants = [
-      /has_function_privilege\\s*\\(\\s*'authenticated'\\s*,\\s*'public\\.link_authgear_identity\\(\\)'::regprocedure\\s*,\\s*'EXECUTE'\\s*\\)/i,
-      /has_function_privilege\\s*\\(\\s*'authenticated'\\s*,\\s*'public\\.create_authgear_journey\\(jsonb,\\s*jsonb\\)'::regprocedure\\s*,\\s*'EXECUTE'\\s*\\)/i,
-      /has_function_privilege\\s*\\(\\s*'authenticated'\\s*,\\s*'public\\.set_authgear_roadmap_progress\\(uuid,\\s*jsonb\\)'::regprocedure\\s*,\\s*'EXECUTE'\\s*\\)/i,
+      /has_function_privilege\s*\(\s*'authenticated'\s*,\s*'public\.link_authgear_identity\(\)'::regprocedure\s*,\s*'EXECUTE'\s*\)/i,
+      /has_function_privilege\s*\(\s*'authenticated'\s*,\s*'public\.create_authgear_journey\(jsonb,\s*jsonb\)'::regprocedure\s*,\s*'EXECUTE'\s*\)/i,
+      /has_function_privilege\s*\(\s*'authenticated'\s*,\s*'public\.set_authgear_roadmap_progress\(uuid,\s*jsonb\)'::regprocedure\s*,\s*'EXECUTE'\s*\)/i,
     ];
 
     for (const grantCheck of requiredRpcGrants) {
