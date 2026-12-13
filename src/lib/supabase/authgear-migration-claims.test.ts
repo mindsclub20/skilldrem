@@ -66,11 +66,19 @@ describe("Authgear SQL claim validation", () => {
     const routineKindChecks =
       accessVerification.match(/p\.prokind\s+IN\s*\(\s*'f'\s*,\s*'p'\s*,\s*'a'\s*,\s*'w'\s*\)/gi) ?? [];
 
-    expect(routineKindChecks).toHaveLength(2);
+    expect(routineKindChecks).toHaveLength(3);
     expect(accessVerification).toMatch(
       /p\.oid\s+NOT\s+IN\s*\([\s\S]*?'public\.link_authgear_identity\(\)'::regprocedure[\s\S]*?'public\.create_authgear_journey\(jsonb,\s*jsonb\)'::regprocedure[\s\S]*?'public\.set_authgear_roadmap_progress\(uuid,\s*jsonb\)'::regprocedure[\s\S]*?\)/i
     );
     expect(accessVerification).not.toMatch(/p\.proname\s+NOT\s+IN/i);
   });
 
+  it("checks that PUBLIC cannot execute any public routine", () => {
+    expect(accessVerification).toMatch(
+      /aclexplode\s*\(\s*coalesce\s*\(\s*p\.proacl\s*,\s*acldefault\s*\(\s*'f'\s*,\s*p\.proowner\s*\)\s*\)\s*\)/i
+    );
+    expect(accessVerification).toMatch(
+      /acl\.grantee\s*=\s*0[\s\S]*?acl\.privilege_type\s*=\s*'EXECUTE'/i
+    );
+  });
 });
