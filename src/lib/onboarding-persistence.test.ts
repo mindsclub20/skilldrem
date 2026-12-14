@@ -16,40 +16,52 @@ const preferences = {
   available_hours_per_week: 5,
 };
 
-function makeWriter(): OnboardingWriter {
+function makeWriter() {
+  const savePreferences = vi.fn(
+    async (_payload: Parameters<OnboardingWriter["savePreferences"]>[0]) => ({
+      error: null as { message?: string } | null,
+    })
+  );
+  const saveProfile = vi.fn(
+    async (_payload: Parameters<OnboardingWriter["saveProfile"]>[0]) => ({
+      error: null as { message?: string } | null,
+    })
+  );
+
   return {
-    savePreferences: vi.fn(async () => ({ error: null })),
-    saveProfile: vi.fn(async () => ({ error: null })),
+    writer: { savePreferences, saveProfile },
+    savePreferences,
+    saveProfile,
   };
 }
 
 describe("persistOnboardingProfile", () => {
   it("saves preferences before marking the profile complete", async () => {
-    const writer = makeWriter();
+    const { writer, savePreferences, saveProfile } = makeWriter();
 
     await expect(
       persistOnboardingProfile(writer, user, preferences)
     ).resolves.toEqual({ ok: true });
 
-    expect(writer.savePreferences).toHaveBeenCalledWith({
+    expect(savePreferences).toHaveBeenCalledWith({
       user_id: user.id,
       ...preferences,
     });
-    expect(writer.saveProfile).toHaveBeenCalledWith({
+    expect(saveProfile).toHaveBeenCalledWith({
       id: user.id,
       email: user.email,
       onboarding_completed: true,
     });
-    expect(writer.savePreferences.mock.invocationCallOrder[0]).toBeLessThan(
-      writer.saveProfile.mock.invocationCallOrder[0]
+    expect(savePreferences.mock.invocationCallOrder[0]).toBeLessThan(
+      saveProfile.mock.invocationCallOrder[0]
     );
   });
 
   it("does not mark onboarding complete when preference persistence fails", async () => {
-    const writer = makeWriter();
-    writer.savePreferences = vi.fn(async () => ({
+    const { writer, savePreferences, saveProfile } = makeWriter();
+    savePreferences.mockResolvedValue({
       error: { message: "internal database detail" },
-    }));
+    });
 
     await expect(
       persistOnboardingProfile(writer, user, preferences)
@@ -59,14 +71,14 @@ describe("persistOnboardingProfile", () => {
       message: "We couldn't save your learning preferences. Please try again.",
     });
 
-    expect(writer.saveProfile).not.toHaveBeenCalled();
+    expect(saveProfile).not.toHaveBeenCalled();
   });
 
   it("reports profile persistence failure without exposing database details", async () => {
-    const writer = makeWriter();
-    writer.saveProfile = vi.fn(async () => ({
+    const { writer, saveProfile } = makeWriter();
+    saveProfile.mockResolvedValue({
       error: { message: "internal database detail" },
-    }));
+    });
 
     await expect(
       persistOnboardingProfile(writer, user, preferences)
@@ -78,10 +90,8 @@ describe("persistOnboardingProfile", () => {
   });
 
   it("converts rejected writes into a retryable connection error", async () => {
-    const writer = makeWriter();
-    writer.savePreferences = vi.fn(async () => {
-      throw new Error("private transport detail");
-    });
+    const { writer, savePreferences, saveProfile } = makeWriter();
+    savePreferences.mockRejectedValue(new Error("private transport detail"));
 
     await expect(
       persistOnboardingProfile(writer, user, preferences)
@@ -91,6 +101,6 @@ describe("persistOnboardingProfile", () => {
       message: "A connection problem prevented your profile from being saved. Check your connection and try again.",
     });
 
-    expect(writer.saveProfile).not.toHaveBeenCalled();
+    expect(saveProfile).not.toHaveBeenCalled();
   });
 });
