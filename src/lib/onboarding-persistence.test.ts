@@ -1,8 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  persistOnboardingProfile,
-  type OnboardingWriter,
-} from "./onboarding-persistence";
+import { persistOnboardingProfile } from "./onboarding-persistence";
 
 const user = {
   id: "11111111-1111-4111-8111-111111111111",
