@@ -1,0 +1,96 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  persistOnboardingProfile,
+  type OnboardingWriter,
+} from "./onboarding-persistence";
+
+const user = {
+  id: "11111111-1111-4111-8111-111111111111",
+  email: "learner@example.com",
+};
+
+const preferences = {
+  interests: ["Programming", "AI/ML"],
+  experience_level: "beginner",
+  budget_preference: "free_preferred",
+  available_hours_per_week: 5,
+};
+
+function makeWriter(): OnboardingWriter {
+  return {
+    savePreferences: vi.fn(async () => ({ error: null })),
+    saveProfile: vi.fn(async () => ({ error: null })),
+  };
+}
+
+describe("persistOnboardingProfile", () => {
+  it("saves preferences before marking the profile complete", async () => {
+    const writer = makeWriter();
+
+    await expect(
+      persistOnboardingProfile(writer, user, preferences)
+    ).resolves.toEqual({ ok: true });
+
+    expect(writer.savePreferences).toHaveBeenCalledWith({
+      user_id: user.id,
+      ...preferences,
+    });
+    expect(writer.saveProfile).toHaveBeenCalledWith({
+      id: user.id,
+      email: user.email,
+      onboarding_completed: true,
+    });
+    expect(writer.savePreferences.mock.invocationCallOrder[0]).toBeLessThan(
+      writer.saveProfile.mock.invocationCallOrder[0]
+    );
+  });
+
+  it("does not mark onboarding complete when preference persistence fails", async () => {
+    const writer = makeWriter();
+    writer.savePreferences = vi.fn(async () => ({
+      error: { message: "internal database detail" },
+    }));
+
+    await expect(
+      persistOnboardingProfile(writer, user, preferences)
+    ).resolves.toEqual({
+      ok: false,
+      stage: "preferences",
+      message: "We couldn't save your learning preferences. Please try again.",
+    });
+
+    expect(writer.saveProfile).not.toHaveBeenCalled();
+  });
+
+  it("reports profile persistence failure without exposing database details", async () => {
+    const writer = makeWriter();
+    writer.saveProfile = vi.fn(async () => ({
+      error: { message: "internal database detail" },
+    }));
+
+    await expect(
+      persistOnboardingProfile(writer, user, preferences)
+    ).resolves.toEqual({
+      ok: false,
+      stage: "profile",
+      message: "Your preferences were saved, but we couldn't finish your profile. Please try again.",
+    });
+  });
+
+  it("converts rejected writes into a retryable connection error", async () => {
+    const writer = makeWriter();
+    writer.savePreferences = vi.fn(async () => {
+      throw new Error("private transport detail");
+    });
+
+    await expect(
+      persistOnboardingProfile(writer, user, preferences)
+    ).resolves.toEqual({
+      ok: false,
+      stage: "network",
+      message: "A connection problem prevented your profile from being saved. Check your connection and try again.",
+    });
+
+    expect(writer.saveProfile).not.toHaveBeenCalled();
+  });
+});
