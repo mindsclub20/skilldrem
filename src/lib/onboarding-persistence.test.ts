@@ -96,4 +96,23 @@ describe("persistOnboardingProfile", () => {
 
     expect(saveProfile).not.toHaveBeenCalled();
   });
+  it("keeps a profile-write network failure retryable after preferences have saved", async () => {
+    const { writer, savePreferences, saveProfile } = makeWriter();
+    saveProfile.mockRejectedValue(new Error("private profile transport detail"));
+
+    await expect(
+      persistOnboardingProfile(writer, user, preferences)
+    ).resolves.toEqual({
+      ok: false,
+      stage: "network",
+      message: "A connection problem prevented your profile from being saved. Check your connection and try again.",
+    });
+
+    expect(savePreferences).toHaveBeenCalledOnce();
+    expect(saveProfile).toHaveBeenCalledOnce();
+    expect(savePreferences.mock.invocationCallOrder[0]).toBeLessThan(
+      saveProfile.mock.invocationCallOrder[0]
+    );
+  });
+
 });
