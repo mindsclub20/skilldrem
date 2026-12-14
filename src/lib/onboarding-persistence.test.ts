@@ -17,16 +17,12 @@ const preferences = {
 };
 
 function makeWriter() {
-  const savePreferences = vi.fn(
-    async (_payload: Parameters<OnboardingWriter["savePreferences"]>[0]) => ({
-      error: null as { message?: string } | null,
-    })
-  );
-  const saveProfile = vi.fn(
-    async (_payload: Parameters<OnboardingWriter["saveProfile"]>[0]) => ({
-      error: null as { message?: string } | null,
-    })
-  );
+  const savePreferences = vi.fn(async () => ({
+    error: null as { message?: string } | null,
+  }));
+  const saveProfile = vi.fn(async () => ({
+    error: null as { message?: string } | null,
+  }));
 
   return {
     writer: { savePreferences, saveProfile },
