@@ -261,3 +261,38 @@ describe("GET /api/ai/roadmap/progress", () => {
     expect(from).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("private cache policy for roadmap progress", () => {
+  it("marks successful progress writes as private and non-cacheable", async () => {
+    setupRpc({
+      data: {
+        journey_id: journeyId,
+        updated: 1,
+        progress_percent: 50,
+        done_count: 1,
+        total_count: 2,
+      },
+      error: null,
+    });
+
+    const response = await POST(
+      makePostRequest({
+        journey_id: journeyId,
+        milestone_id: milestoneId,
+        completed: true,
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("private, no-store, max-age=0");
+  });
+
+  it("marks unauthenticated progress reads as private and non-cacheable", async () => {
+    getAuthgearSupabaseMock.mockResolvedValue(null);
+
+    const response = await GET(makeGetRequest());
+
+    expect(response.status).toBe(401);
+    expect(response.headers.get("cache-control")).toBe("private, no-store, max-age=0");
+  });
+});
