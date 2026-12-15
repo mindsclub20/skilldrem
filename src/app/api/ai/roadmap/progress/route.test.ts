@@ -296,3 +296,45 @@ describe("private cache policy for roadmap progress", () => {
     expect(response.headers.get("cache-control")).toBe("private, no-store, max-age=0");
   });
 });
+
+
+describe("private cache policy for error responses", () => {
+  it("marks invalid progress writes as private and non-cacheable", async () => {
+    setupRpc({ data: null, error: null });
+
+    const response = await POST(
+      makePostRequest({
+        journey_id: "not-a-uuid",
+        milestone_id: milestoneId,
+        completed: true,
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    expect(response.headers.get("cache-control")).toBe("private, no-store, max-age=0");
+  });
+
+  it("marks unexpected GET failures as private and non-cacheable", async () => {
+    getAuthgearSupabaseMock.mockRejectedValue(new Error("temporary auth transport failure"));
+
+    const response = await GET(makeGetRequest());
+
+    expect(response.status).toBe(500);
+    expect(response.headers.get("cache-control")).toBe("private, no-store, max-age=0");
+  });
+
+  it("marks unexpected POST failures as private and non-cacheable", async () => {
+    getAuthgearSupabaseMock.mockRejectedValue(new Error("temporary auth transport failure"));
+
+    const response = await POST(
+      makePostRequest({
+        journey_id: journeyId,
+        milestone_id: milestoneId,
+        completed: true,
+      }),
+    );
+
+    expect(response.status).toBe(500);
+    expect(response.headers.get("cache-control")).toBe("private, no-store, max-age=0");
+  });
+});
