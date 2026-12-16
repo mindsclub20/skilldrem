@@ -170,6 +170,9 @@ export async function POST(request: Request) {
 
       const milestoneId = typeof update.milestone_id === "string" ? update.milestone_id.trim() : "";
       if (milestoneId) {
+        if (!UUID_PATTERN.test(milestoneId)) {
+          return privateJson({ error: "milestone_id must be a valid UUID" }, { status: 400 });
+        }
         updates.push({ milestone_id: milestoneId, completed: update.completed });
         continue;
       }
