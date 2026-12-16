@@ -168,6 +168,13 @@ export async function POST(request: Request) {
         return privateJson({ error: "completed must be a boolean" }, { status: 400 });
       }
 
+      if (
+        Object.prototype.hasOwnProperty.call(update, "milestone_id") &&
+        typeof update.milestone_id !== "string"
+      ) {
+        return privateJson({ error: "milestone_id must be a valid UUID" }, { status: 400 });
+      }
+
       const milestoneId = typeof update.milestone_id === "string" ? update.milestone_id.trim() : "";
       if (milestoneId) {
         if (!UUID_PATTERN.test(milestoneId)) {
