@@ -398,3 +398,24 @@ describe("milestone identifier type validation", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 });
+
+describe("blank milestone identifier validation", () => {
+  it("rejects an explicitly supplied blank milestone ID instead of falling back to position", async () => {
+    for (const milestone_id of ["", "   "]) {
+      const rpc = setupRpc({ data: null, error: null });
+
+      const response = await POST(
+        makePostRequest({
+          journey_id: journeyId,
+          updates: [{ milestone_id, position: 0, completed: true }],
+        }),
+      );
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({
+        error: "milestone_id must be a valid UUID",
+      });
+      expect(rpc).not.toHaveBeenCalled();
+    }
+  });
+});
