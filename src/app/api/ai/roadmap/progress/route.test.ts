@@ -419,3 +419,20 @@ describe("blank milestone identifier validation", () => {
     }
   });
 });
+
+describe("private cache policy for malformed milestone identifiers", () => {
+  it("marks an explicitly supplied blank milestone ID as private and non-cacheable", async () => {
+    const rpc = setupRpc({ data: null, error: null });
+
+    const response = await POST(
+      makePostRequest({
+        journey_id: journeyId,
+        updates: [{ milestone_id: " ", position: 0, completed: true }],
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    expect(response.headers.get("cache-control")).toBe("private, no-store, max-age=0");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+});
