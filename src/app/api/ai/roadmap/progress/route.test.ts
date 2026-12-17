@@ -338,3 +338,101 @@ describe("private cache policy for error responses", () => {
     expect(response.headers.get("cache-control")).toBe("private, no-store, max-age=0");
   });
 });
+
+
+describe("milestone identifier validation", () => {
+  it("rejects a malformed milestone ID before calling the atomic RPC", async () => {
+    const rpc = setupRpc({ data: null, error: null });
+
+    const response = await POST(
+      makePostRequest({
+        journey_id: journeyId,
+        milestone_id: "not-a-uuid",
+        completed: true,
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      error: "milestone_id must be a valid UUID",
+    });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("rejects a malformed milestone ID in a batch before calling the atomic RPC", async () => {
+    const rpc = setupRpc({ data: null, error: null });
+
+    const response = await POST(
+      makePostRequest({
+        journey_id: journeyId,
+        updates: [
+          { milestone_id: milestoneId, completed: true },
+          { milestone_id: "not-a-uuid", completed: false },
+        ],
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      error: "milestone_id must be a valid UUID",
+    });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("milestone identifier type validation", () => {
+  it("rejects a non-string milestone ID instead of falling back to position", async () => {
+    const rpc = setupRpc({ data: null, error: null });
+
+    const response = await POST(
+      makePostRequest({
+        journey_id: journeyId,
+        updates: [{ milestone_id: 123, position: 0, completed: true }],
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      error: "milestone_id must be a valid UUID",
+    });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("blank milestone identifier validation", () => {
+  it("rejects an explicitly supplied blank milestone ID instead of falling back to position", async () => {
+    for (const milestone_id of ["", "   "]) {
+      const rpc = setupRpc({ data: null, error: null });
+
+      const response = await POST(
+        makePostRequest({
+          journey_id: journeyId,
+          updates: [{ milestone_id, position: 0, completed: true }],
+        }),
+      );
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({
+        error: "milestone_id must be a valid UUID",
+      });
+      expect(rpc).not.toHaveBeenCalled();
+    }
+  });
+});
+
+describe("private cache policy for malformed milestone identifiers", () => {
+  it("marks an explicitly supplied blank milestone ID as private and non-cacheable", async () => {
+    const rpc = setupRpc({ data: null, error: null });
+
+    const response = await POST(
+      makePostRequest({
+        journey_id: journeyId,
+        updates: [{ milestone_id: " ", position: 0, completed: true }],
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    expect(response.headers.get("cache-control")).toBe("private, no-store, max-age=0");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+});
