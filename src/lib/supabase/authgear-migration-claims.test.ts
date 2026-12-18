@@ -9,6 +9,10 @@ const atomicSaveMigration = readFileSync(
   new URL("../../../supabase/migrations/20261126130000_atomic_roadmap_save.sql", import.meta.url),
   "utf8"
 );
+const accessVerification = readFileSync(
+  new URL("../../../supabase/tests/anon_public_access.sql", import.meta.url),
+  "utf8"
+);
 
 const linkFunction =
   primaryAuthMigration.match(/create function public\.link_authgear_identity\(\)[\s\S]*?\$\$;/i)?.[0] ?? "";
@@ -34,5 +38,64 @@ describe("Authgear SQL claim validation", () => {
     expect(linkFunction).toMatch(/verified_email\s+is\s+null/i);
     expect(saveFunction).toMatch(/authgear_subject\s+is\s+null\s+or\s+auth\.uid\(\)\s+is\s+distinct\s+from\s+authgear_subject/i);
     expect(saveFunction).toMatch(/coalesce\([\s\S]*?is_verified[\s\S]*?\s*,\s*'false'\)\s*<>\s*'true'/i);
+  });
+
+  it("revokes explicit authenticated defaults on future public functions and sequences", () => {
+    for (const role of ["postgres", "supabase_admin"]) {
+      const functionDefaultPattern =
+        "ALTER DEFAULT PRIVILEGES FOR ROLE " + role +
+        " IN SCHEMA public\\s+REVOKE EXECUTE ON FUNCTIONS FROM authenticated;";
+      const sequenceDefaultPattern =
+        "ALTER DEFAULT PRIVILEGES FOR ROLE " + role +
+        " IN SCHEMA public\\s+REVOKE ALL ON SEQUENCES FROM authenticated;";
+
+      expect(primaryAuthMigration).toMatch(new RegExp(functionDefaultPattern, "i"));
+      expect(primaryAuthMigration).toMatch(new RegExp(sequenceDefaultPattern, "i"));
+    }
+
+    expect(primaryAuthMigration).toMatch(
+      /REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM authenticated;/i
+    );
+    expect(primaryAuthMigration).toMatch(
+      /REVOKE ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public FROM authenticated;/i
+    );
+  });
+
+  it("checks every public routine and allows only exact approved RPC signatures", () => {
+    const routineKindChecks =
+      accessVerification.match(/p\.prokind\s+IN\s*\(\s*'f'\s*,\s*'p'\s*,\s*'a'\s*,\s*'w'\s*\)/gi) ?? [];
+
+    expect(routineKindChecks).toHaveLength(3);
+    expect(accessVerification).toMatch(
+      /p\.oid\s+NOT\s+IN\s*\([\s\S]*?'public\.link_authgear_identity\(\)'::regprocedure[\s\S]*?'public\.create_authgear_journey\(jsonb,\s*jsonb\)'::regprocedure[\s\S]*?'public\.set_authgear_roadmap_progress\(uuid,\s*jsonb\)'::regprocedure[\s\S]*?\)/i
+    );
+    expect(accessVerification).not.toMatch(/p\.proname\s+NOT\s+IN/i);
+  });
+
+  it("requires authenticated execution for every approved Authgear RPC", () => {
+    const requiredRpcGrants = [
+      /has_function_privilege\s*\(\s*'authenticated'\s*,\s*'public\.link_authgear_identity\(\)'::regprocedure\s*,\s*'EXECUTE'\s*\)/i,
+      /has_function_privilege\s*\(\s*'authenticated'\s*,\s*'public\.create_authgear_journey\(jsonb,\s*jsonb\)'::regprocedure\s*,\s*'EXECUTE'\s*\)/i,
+      /has_function_privilege\s*\(\s*'authenticated'\s*,\s*'public\.set_authgear_roadmap_progress\(uuid,\s*jsonb\)'::regprocedure\s*,\s*'EXECUTE'\s*\)/i,
+    ];
+
+    for (const grantCheck of requiredRpcGrants) {
+      expect(accessVerification).toMatch(grantCheck);
+    }
+  });
+
+  it("checks that PUBLIC cannot execute any public routine", () => {
+    expect(accessVerification).toMatch(
+      /aclexplode\s*\(\s*coalesce\s*\(\s*p\.proacl\s*,\s*acldefault\s*\(\s*'f'\s*,\s*p\.proowner\s*\)\s*\)\s*\)/i
+    );
+    expect(accessVerification).toMatch(
+      /acl\.grantee\s*=\s*0[\s\S]*?acl\.privilege_type\s*=\s*'EXECUTE'/i
+    );
+  });
+
+  it("requires row-level security on every public table", () => {
+    expect(accessVerification).toMatch(
+      /FROM pg_class c\s+JOIN pg_namespace n ON n\.oid = c\.relnamespace[\s\S]*?n\.nspname = 'public'[\s\S]*?c\.relkind IN \('r', 'p'\)[\s\S]*?NOT c\.relrowsecurity[\s\S]*?RAISE EXCEPTION 'RLS is disabled on one or more public tables'/i
+    );
   });
 });

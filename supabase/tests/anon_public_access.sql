@@ -1,12 +1,26 @@
--- Run only after applying 20261126120000_authgear_primary_auth.sql.
+-- Run only after applying all Authgear migrations in order:
+--   20261126120000_authgear_primary_auth.sql
+--   20261126130000_atomic_roadmap_save.sql
+--   20261210120000_authgear_atomic_roadmap_progress.sql
 -- Read-only post-migration verification. Raises if anon retains broad grants
--- or can read columns outside the published journeys/resources/milestones views.
+-- or can read columns outside the published journeys/resources/milestones projections.
 DO $$
 DECLARE
   table_record record;
   sequence_record record;
   column_record record;
 BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relkind IN ('r', 'p')
+      AND NOT c.relrowsecurity
+  ) THEN
+    RAISE EXCEPTION 'RLS is disabled on one or more public tables';
+  END IF;
+
   FOR table_record IN
     SELECT c.oid AS relation_oid,
            c.relname AS table_name,
@@ -122,6 +136,12 @@ BEGIN
       OR has_sequence_privilege('anon', sequence_record.relation, 'UPDATE') THEN
       RAISE EXCEPTION 'anon retains a privilege on public sequence %', sequence_record.relation;
     END IF;
+
+    IF has_sequence_privilege('authenticated', sequence_record.relation, 'USAGE')
+      OR has_sequence_privilege('authenticated', sequence_record.relation, 'SELECT')
+      OR has_sequence_privilege('authenticated', sequence_record.relation, 'UPDATE') THEN
+      RAISE EXCEPTION 'authenticated retains an unapproved privilege on public sequence %', sequence_record.relation;
+    END IF;
   END LOOP;
 
   IF EXISTS (
@@ -129,10 +149,57 @@ BEGIN
     FROM pg_proc p
     JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public'
-      AND p.prokind = 'f'
+      AND p.prokind IN ('f', 'p', 'a', 'w')
       AND has_function_privilege('anon', p.oid, 'EXECUTE')
   ) THEN
     RAISE EXCEPTION 'anon retains EXECUTE on a public-schema function';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl, acldefault('f', p.proowner))) acl
+    WHERE n.nspname = 'public'
+      AND p.prokind IN ('f', 'p', 'a', 'w')
+      AND acl.grantee = 0
+      AND acl.privilege_type = 'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'PUBLIC retains EXECUTE on a public-schema routine';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND p.prokind IN ('f', 'p', 'a', 'w')
+      AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
+      AND p.oid NOT IN (
+        'public.link_authgear_identity()'::regprocedure,
+        'public.create_authgear_journey(jsonb, jsonb)'::regprocedure,
+        'public.set_authgear_roadmap_progress(uuid, jsonb)'::regprocedure
+      )
+  ) THEN
+    RAISE EXCEPTION 'authenticated retains EXECUTE on an unapproved public-schema function';
+  END IF;
+
+  IF NOT has_function_privilege(
+    'authenticated',
+    'public.link_authgear_identity()'::regprocedure,
+    'EXECUTE'
+  )
+  OR NOT has_function_privilege(
+    'authenticated',
+    'public.create_authgear_journey(jsonb, jsonb)'::regprocedure,
+    'EXECUTE'
+  )
+  OR NOT has_function_privilege(
+    'authenticated',
+    'public.set_authgear_roadmap_progress(uuid, jsonb)'::regprocedure,
+    'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'authenticated cannot execute a required Authgear RPC';
   END IF;
 
   IF EXISTS (
@@ -158,6 +225,31 @@ BEGIN
       AND acl.privilege_type IN ('TRUNCATE', 'REFERENCES', 'TRIGGER', 'MAINTAIN')
   ) THEN
     RAISE EXCEPTION 'authenticated retains RLS-bypassing default table privileges';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_default_acl d
+    CROSS JOIN LATERAL aclexplode(d.defaclacl) acl
+    WHERE d.defaclrole IN ('postgres'::regrole, 'supabase_admin'::regrole)
+      AND d.defaclnamespace = 'public'::regnamespace
+      AND d.defaclobjtype = 'f'
+      AND acl.grantee = 'authenticated'::regrole
+      AND acl.privilege_type = 'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'authenticated retains default EXECUTE on public-schema functions';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_default_acl d
+    CROSS JOIN LATERAL aclexplode(d.defaclacl) acl
+    WHERE d.defaclrole IN ('postgres'::regrole, 'supabase_admin'::regrole)
+      AND d.defaclnamespace = 'public'::regnamespace
+      AND d.defaclobjtype = 'S'
+      AND acl.grantee = 'authenticated'::regrole
+  ) THEN
+    RAISE EXCEPTION 'authenticated retains default privileges on public-schema sequences';
   END IF;
 
   FOR column_record IN
