@@ -1,8 +1,9 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useAuthgear } from "@/components/auth/AuthgearProvider";
+import { persistOnboardingProfile } from "@/lib/onboarding-persistence";
 
 const INTERESTS = ["Programming","Data Science","Design","Business","Languages","Math","Science","AI/ML","Web Dev","Mobile"];
 const LEVELS = ["beginner","intermediate","advanced","expert"] as const;
@@ -18,6 +19,7 @@ export default function OnboardingPage() {
   const router = useRouter();
   const { user } = useAuthgear();
   const [error, setError] = useState<string | null>(null);
+  const savingRef = useRef(false);
 
   function toggleInterest(i: string) {
     setInterests((prev) => prev.includes(i) ? prev.filter((x) => x !== i) : [...prev, i]);
@@ -28,33 +30,43 @@ export default function OnboardingPage() {
       router.push("/auth/login");
       return;
     }
+    if (savingRef.current) return;
+
+    savingRef.current = true;
     setLoading(true);
     setError(null);
-    const supabase = createClient();
-    const { error: preferencesError } = await supabase.from("user_preferences").upsert({
-      user_id: user.sub,
-      interests,
-      experience_level: level,
-      budget_preference: budget,
-      available_hours_per_week: hours,
-    }, { onConflict: "user_id" });
-    if (preferencesError) {
-      setError(preferencesError.message);
+
+    try {
+      const supabase = createClient();
+      const result = await persistOnboardingProfile(
+        {
+          savePreferences: (payload) =>
+            supabase.from("user_preferences").upsert(payload, { onConflict: "user_id" }),
+          saveProfile: (payload) =>
+            supabase.from("profiles").upsert(payload, { onConflict: "id" }),
+        },
+        { id: user.sub, email: user.email ?? null },
+        {
+          interests,
+          experience_level: level,
+          budget_preference: budget,
+          available_hours_per_week: hours,
+        }
+      );
+
+      if (!result.ok) {
+        setError(result.message);
+        return;
+      }
+
+      router.push("/dashboard");
+      router.refresh();
+    } catch {
+      setError("A connection problem prevented your profile from being saved. Check your connection and try again.");
+    } finally {
+      savingRef.current = false;
       setLoading(false);
-      return;
     }
-    const { error: profileError } = await supabase.from("profiles").upsert({
-      id: user.sub,
-      email: user.email ?? null,
-      onboarding_completed: true,
-    }, { onConflict: "id" });
-    if (profileError) {
-      setError(profileError.message);
-      setLoading(false);
-      return;
-    }
-    router.push("/dashboard");
-    router.refresh();
   }
 
   return (
