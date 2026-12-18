@@ -10,6 +10,17 @@ DECLARE
   sequence_record record;
   column_record record;
 BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relkind IN ('r', 'p')
+      AND NOT c.relrowsecurity
+  ) THEN
+    RAISE EXCEPTION 'RLS is disabled on one or more public tables';
+  END IF;
+
   FOR table_record IN
     SELECT c.oid AS relation_oid,
            c.relname AS table_name,
