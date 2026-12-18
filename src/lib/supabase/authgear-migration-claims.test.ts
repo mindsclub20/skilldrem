@@ -44,10 +44,10 @@ describe("Authgear SQL claim validation", () => {
     for (const role of ["postgres", "supabase_admin"]) {
       const functionDefaultPattern =
         "ALTER DEFAULT PRIVILEGES FOR ROLE " + role +
-        " IN SCHEMA public\\s+REVOKE EXECUTE ON FUNCTIONS FROM authenticated;";
+        " IN SCHEMA public\s+REVOKE EXECUTE ON FUNCTIONS FROM authenticated;";
       const sequenceDefaultPattern =
         "ALTER DEFAULT PRIVILEGES FOR ROLE " + role +
-        " IN SCHEMA public\\s+REVOKE ALL ON SEQUENCES FROM authenticated;";
+        " IN SCHEMA public\s+REVOKE ALL ON SEQUENCES FROM authenticated;";
 
       expect(primaryAuthMigration).toMatch(new RegExp(functionDefaultPattern, "i"));
       expect(primaryAuthMigration).toMatch(new RegExp(sequenceDefaultPattern, "i"));
@@ -116,17 +116,17 @@ describe("Authgear SQL claim validation", () => {
     }
 
     expect(accessVerification).toMatch(
-      /FROM pg_policies[\\s\\S]*?tablename\\s*=\\s*policy_record\\.table_name[\\s\\S]*?policyname\\s*=\\s*policy_record\\.policy_name/i
+      /FROM pg_policies[\s\S]*?tablename\s*=\s*policy_record\.table_name[\s\S]*?policyname\s*=\s*policy_record\.policy_name/i
     );
-    expect(accessVerification).toMatch(/permissive\\s*=\\s*'RESTRICTIVE'/i);
-    expect(accessVerification).toMatch(/roles\\s*@>\\s*ARRAY\\['authenticated'\\]::name\\[\\]/i);
-    expect(accessVerification).toMatch(/cmd\\s*=\\s*'ALL'/i);
-    expect(accessVerification).toMatch(/position\\s*\\(\\s*'https:\\/\\/hazard-vaa5a1\\.authgear\\.cloud'\\s+in\\s+coalesce\\(qual/i);
-    expect(accessVerification).toMatch(/position\\s*\\(\\s*'dc6d6ab3e7130ca5'\\s+in\\s+coalesce\\(qual/i);
-    expect(accessVerification).toMatch(/position\\s*\\(\\s*'https:\\/\\/authgear\\.com\\/claims\\/user\\/is_verified'\\s+in\\s+coalesce\\(qual/i);
-    expect(accessVerification).toMatch(/position\\s*\\(\\s*'https:\\/\\/hazard-vaa5a1\\.authgear\\.cloud'\\s+in\\s+coalesce\\(with_check/i);
-    expect(accessVerification).toMatch(/position\\s*\\(\\s*'dc6d6ab3e7130ca5'\\s+in\\s+coalesce\\(with_check/i);
-    expect(accessVerification).toMatch(/position\\s*\\(\\s*'https:\\/\\/authgear\\.com\\/claims\\/user\\/is_verified'\\s+in\\s+coalesce\\(with_check/i);
+    expect(accessVerification).toMatch(/permissive\s*=\s*'RESTRICTIVE'/i);
+    expect(accessVerification).toMatch(/roles\s*@>\s*ARRAY\['authenticated'\]::name\[\]/i);
+    expect(accessVerification).toMatch(/cmd\s*=\s*'ALL'/i);
+    expect(accessVerification).toMatch(/position\s*\(\s*'https:\/\/hazard-vaa5a1\.authgear\.cloud'\s+in\s+coalesce\(qual/i);
+    expect(accessVerification).toMatch(/position\s*\(\s*'dc6d6ab3e7130ca5'\s+in\s+coalesce\(qual/i);
+    expect(accessVerification).toMatch(/position\s*\(\s*'https:\/\/authgear\.com\/claims\/user\/is_verified'\s+in\s+coalesce\(qual/i);
+    expect(accessVerification).toMatch(/position\s*\(\s*'https:\/\/hazard-vaa5a1\.authgear\.cloud'\s+in\s+coalesce\(with_check/i);
+    expect(accessVerification).toMatch(/position\s*\(\s*'dc6d6ab3e7130ca5'\s+in\s+coalesce\(with_check/i);
+    expect(accessVerification).toMatch(/position\s*\(\s*'https:\/\/authgear\.com\/claims\/user\/is_verified'\s+in\s+coalesce\(with_check/i);
   });
 
 });
