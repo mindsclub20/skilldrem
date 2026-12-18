@@ -9,6 +9,7 @@ DECLARE
   table_record record;
   sequence_record record;
   column_record record;
+  policy_record record;
 BEGIN
   IF EXISTS (
     SELECT 1
@@ -20,6 +21,55 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'RLS is disabled on one or more public tables';
   END IF;
+
+  -- Require an Authgear-only restrictive policy on every application table.
+  -- Both USING and WITH CHECK must validate issuer, client and verified email.
+  FOR policy_record IN
+    SELECT expected.table_name, expected.policy_name
+    FROM (VALUES
+      ('profiles', 'authgear_only_profiles'),
+      ('user_preferences', 'authgear_only_user_preferences'),
+      ('user_journeys', 'authgear_only_user_journeys'),
+      ('ai_sessions', 'authgear_only_ai_sessions'),
+      ('user_milestone_progress', 'authgear_only_user_milestone_progress'),
+      ('journeys', 'authgear_only_journeys'),
+      ('milestones', 'authgear_only_milestones'),
+      ('resources', 'authgear_only_resources')
+    ) AS expected(table_name, policy_name)
+  LOOP
+    IF NOT EXISTS (
+      SELECT 1
+      FROM pg_policies
+      WHERE schemaname = 'public'
+        AND tablename = policy_record.table_name
+        AND policyname = policy_record.policy_name
+        AND permissive = 'RESTRICTIVE'
+        AND roles @> ARRAY['authenticated']::name[]
+        AND cmd = 'ALL'
+        AND position(
+          'https://hazard-vaa5a1.authgear.cloud' IN COALESCE(qual, '')
+        ) > 0
+        AND position(
+          'dc6d6ab3e7130ca5' IN COALESCE(qual, '')
+        ) > 0
+        AND position(
+          'https://authgear.com/claims/user/is_verified' IN COALESCE(qual, '')
+        ) > 0
+        AND position(
+          'https://hazard-vaa5a1.authgear.cloud' IN COALESCE(with_check, '')
+        ) > 0
+        AND position(
+          'dc6d6ab3e7130ca5' IN COALESCE(with_check, '')
+        ) > 0
+        AND position(
+          'https://authgear.com/claims/user/is_verified' IN COALESCE(with_check, '')
+        ) > 0
+    ) THEN
+      RAISE EXCEPTION
+        'Authgear restrictive identity policy % is missing or misconfigured',
+        policy_record.policy_name;
+    END IF;
+  END LOOP;
 
   FOR table_record IN
     SELECT c.oid AS relation_oid,

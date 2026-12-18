@@ -98,4 +98,34 @@ describe("Authgear SQL claim validation", () => {
       /FROM pg_class c\s+JOIN pg_namespace n ON n\.oid = c\.relnamespace[\s\S]*?n\.nspname = 'public'[\s\S]*?c\.relkind IN \('r', 'p'\)[\s\S]*?NOT c\.relrowsecurity[\s\S]*?RAISE EXCEPTION 'RLS is disabled on one or more public tables'/i
     );
   });
+
+  it("verifies every authenticated data table has its restrictive Authgear identity policy", () => {
+    const expectedPolicies = [
+      "('profiles', 'authgear_only_profiles')",
+      "('user_preferences', 'authgear_only_user_preferences')",
+      "('user_journeys', 'authgear_only_user_journeys')",
+      "('ai_sessions', 'authgear_only_ai_sessions')",
+      "('user_milestone_progress', 'authgear_only_user_milestone_progress')",
+      "('journeys', 'authgear_only_journeys')",
+      "('milestones', 'authgear_only_milestones')",
+      "('resources', 'authgear_only_resources')",
+    ];
+
+    for (const expectedPolicy of expectedPolicies) {
+      expect(accessVerification).toContain(expectedPolicy);
+    }
+
+    expect(accessVerification).toMatch(
+      /FROM pg_policies[\s\S]*?tablename\s*=\s*policy_record\.table_name[\s\S]*?policyname\s*=\s*policy_record\.policy_name/i
+    );
+    expect(accessVerification).toMatch(/permissive\s*=\s*'RESTRICTIVE'/i);
+    expect(accessVerification).toMatch(/roles\s*@>\s*ARRAY\['authenticated'\]::name\[\]/i);
+    expect(accessVerification).toMatch(/cmd\s*=\s*'ALL'/i);
+    expect(accessVerification).toContain("'https://hazard-vaa5a1.authgear.cloud'");
+    expect(accessVerification).toContain("'dc6d6ab3e7130ca5'");
+    expect(accessVerification).toContain("'https://authgear.com/claims/user/is_verified'");
+    expect((accessVerification.match(/IN COALESCE\(qual, ''\)/gi) ?? [])).toHaveLength(3);
+    expect((accessVerification.match(/IN COALESCE\(with_check, ''\)/gi) ?? [])).toHaveLength(3);
+  });
+
 });
