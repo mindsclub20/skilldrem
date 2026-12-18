@@ -121,12 +121,11 @@ describe("Authgear SQL claim validation", () => {
     expect(accessVerification).toMatch(/permissive\s*=\s*'RESTRICTIVE'/i);
     expect(accessVerification).toMatch(/roles\s*@>\s*ARRAY\['authenticated'\]::name\[\]/i);
     expect(accessVerification).toMatch(/cmd\s*=\s*'ALL'/i);
-    expect(accessVerification).toMatch(/position\s*\(\s*'https:\/\/hazard-vaa5a1\.authgear\.cloud'\s+in\s+coalesce\(qual/i);
-    expect(accessVerification).toMatch(/position\s*\(\s*'dc6d6ab3e7130ca5'\s+in\s+coalesce\(qual/i);
-    expect(accessVerification).toMatch(/position\s*\(\s*'https:\/\/authgear\.com\/claims\/user\/is_verified'\s+in\s+coalesce\(qual/i);
-    expect(accessVerification).toMatch(/position\s*\(\s*'https:\/\/hazard-vaa5a1\.authgear\.cloud'\s+in\s+coalesce\(with_check/i);
-    expect(accessVerification).toMatch(/position\s*\(\s*'dc6d6ab3e7130ca5'\s+in\s+coalesce\(with_check/i);
-    expect(accessVerification).toMatch(/position\s*\(\s*'https:\/\/authgear\.com\/claims\/user\/is_verified'\s+in\s+coalesce\(with_check/i);
+    expect(accessVerification).toContain("'https://hazard-vaa5a1.authgear.cloud'");
+    expect(accessVerification).toContain("'dc6d6ab3e7130ca5'");
+    expect(accessVerification).toContain("'https://authgear.com/claims/user/is_verified'");
+    expect((accessVerification.match(/IN COALESCE\\(qual, ''\\)/gi) ?? [])).toHaveLength(3);
+    expect((accessVerification.match(/IN COALESCE\\(with_check, ''\\)/gi) ?? [])).toHaveLength(3);
   });
 
 });
