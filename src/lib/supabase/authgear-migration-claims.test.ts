@@ -124,8 +124,8 @@ describe("Authgear SQL claim validation", () => {
     expect(accessVerification).toContain("'https://hazard-vaa5a1.authgear.cloud'");
     expect(accessVerification).toContain("'dc6d6ab3e7130ca5'");
     expect(accessVerification).toContain("'https://authgear.com/claims/user/is_verified'");
-    expect((accessVerification.match(/IN COALESCE\\(qual, ''\\)/gi) ?? [])).toHaveLength(3);
-    expect((accessVerification.match(/IN COALESCE\\(with_check, ''\\)/gi) ?? [])).toHaveLength(3);
+    expect((accessVerification.match(/IN COALESCE\(qual, ''\)/gi) ?? [])).toHaveLength(3);
+    expect((accessVerification.match(/IN COALESCE\(with_check, ''\)/gi) ?? [])).toHaveLength(3);
   });
 
 });
