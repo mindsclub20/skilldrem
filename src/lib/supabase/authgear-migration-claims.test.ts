@@ -44,10 +44,10 @@ describe("Authgear SQL claim validation", () => {
     for (const role of ["postgres", "supabase_admin"]) {
       const functionDefaultPattern =
         "ALTER DEFAULT PRIVILEGES FOR ROLE " + role +
-        " IN SCHEMA public\s+REVOKE EXECUTE ON FUNCTIONS FROM authenticated;";
+        " IN SCHEMA public\\s+REVOKE EXECUTE ON FUNCTIONS FROM authenticated;";
       const sequenceDefaultPattern =
         "ALTER DEFAULT PRIVILEGES FOR ROLE " + role +
-        " IN SCHEMA public\s+REVOKE ALL ON SEQUENCES FROM authenticated;";
+        " IN SCHEMA public\\s+REVOKE ALL ON SEQUENCES FROM authenticated;";
 
       expect(primaryAuthMigration).toMatch(new RegExp(functionDefaultPattern, "i"));
       expect(primaryAuthMigration).toMatch(new RegExp(sequenceDefaultPattern, "i"));
