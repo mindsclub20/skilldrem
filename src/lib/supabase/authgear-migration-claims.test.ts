@@ -119,7 +119,7 @@ describe("Authgear SQL claim validation", () => {
       /FROM pg_policies[\s\S]*?tablename\s*=\s*policy_record\.table_name[\s\S]*?policyname\s*=\s*policy_record\.policy_name/i
     );
     expect(accessVerification).toMatch(/permissive\s*=\s*'RESTRICTIVE'/i);
-    expect(accessVerification).toMatch(/roles\s*@>\s*ARRAY\['authenticated'\]::name\[\]/i);
+    expect(accessVerification).toMatch(/roles\s*=\s*ARRAY\['authenticated'\]::name\[\]/i);
     expect(accessVerification).toMatch(/cmd\s*=\s*'ALL'/i);
     expect(accessVerification).toContain("'https://hazard-vaa5a1.authgear.cloud'");
     expect(accessVerification).toContain("'dc6d6ab3e7130ca5'");
