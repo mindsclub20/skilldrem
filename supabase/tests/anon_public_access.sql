@@ -44,7 +44,7 @@ BEGIN
         AND tablename = policy_record.table_name
         AND policyname = policy_record.policy_name
         AND permissive = 'RESTRICTIVE'
-        AND roles @> ARRAY['authenticated']::name[]
+        AND roles = ARRAY['authenticated']::name[]
         AND cmd = 'ALL'
         AND position(
           'https://hazard-vaa5a1.authgear.cloud' IN COALESCE(qual, '')
