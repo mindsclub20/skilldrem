@@ -128,4 +128,19 @@ describe("Authgear SQL claim validation", () => {
     expect((accessVerification.match(/IN COALESCE\(with_check, ''\)/gi) ?? [])).toHaveLength(3);
   });
 
+
+  it("checks default privileges for every public-schema object owner", () => {
+    const defaultAclChecks =
+      accessVerification.match(
+        /IF EXISTS\s*\(\s*SELECT 1\s+FROM pg_default_acl d[\s\S]*?\)\s*THEN/gi
+      ) ?? [];
+
+    expect(defaultAclChecks).toHaveLength(4);
+
+    for (const defaultAclCheck of defaultAclChecks) {
+      expect(defaultAclCheck).toMatch(/d\.defaclnamespace\s*=\s*'public'::regnamespace/i);
+      expect(defaultAclCheck).not.toMatch(/d\.defaclrole\s+IN\s*\(/i);
+    }
+  });
+
 });
