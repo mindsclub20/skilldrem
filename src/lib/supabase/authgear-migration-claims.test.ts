@@ -178,6 +178,9 @@ describe("Authgear SQL claim validation", () => {
     expect(linkFunctionHeader).not.toMatch(
       /set search_path\s*=[^;]*\b(public|auth)\b/i
     );
+    expect(accessVerification).toMatch(
+      /p\.oid\s*=\s*'public\.link_authgear_identity\(\)'::regprocedure[\s\S]*?p\.prosecdef[\s\S]*?setting\s*=\s*'search_path=pg_catalog, pg_temp'[\s\S]*?RAISE EXCEPTION 'Authgear identity-link SECURITY DEFINER function has an unsafe search_path'/i
+    );
     expect(accessVerification).toContain(
       "Authgear identity-link SECURITY DEFINER function has an unsafe search_path"
     );
