@@ -168,4 +168,19 @@ describe("Authgear SQL claim validation", () => {
       expect(defaultAclCheck).not.toMatch(/d\.defaclrole\s+IN\s*\(/i);
     }
   });
+  it("pins the SECURITY DEFINER identity linker to trusted schemas only", () => {
+    const linkFunctionHeader = linkFunction.split(/\\bas\\s+\\$\\$/i)[0] ?? "";
+
+    expect(linkFunctionHeader).toMatch(/security definer/i);
+    expect(linkFunctionHeader).toMatch(
+      /set search_path\\s*=\\s*pg_catalog\\s*,\\s*pg_temp/i
+    );
+    expect(linkFunctionHeader).not.toMatch(
+      /set search_path\\s*=[^;]*\\b(public|auth)\\b/i
+    );
+    expect(accessVerification).toContain(
+      "Authgear identity-link SECURITY DEFINER function has an unsafe search_path"
+    );
+  });
+
 });
