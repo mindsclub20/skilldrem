@@ -241,7 +241,7 @@ create function public.link_authgear_identity()
 returns text
 language plpgsql
 security definer
-set search_path = public, auth, pg_temp
+set search_path = pg_catalog, pg_temp
 as $$
 declare
   authgear_subject uuid;
