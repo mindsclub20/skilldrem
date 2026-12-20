@@ -9,45 +9,72 @@ const atomicSaveMigration = readFileSync(
   new URL("../../../supabase/migrations/20261126130000_atomic_roadmap_save.sql", import.meta.url),
   "utf8"
 );
+const progressMigration = readFileSync(
+  new URL("../../../supabase/migrations/20261210120000_authgear_atomic_roadmap_progress.sql", import.meta.url),
+  "utf8"
+);
 const accessVerification = readFileSync(
   new URL("../../../supabase/tests/anon_public_access.sql", import.meta.url),
   "utf8"
 );
 
 const linkFunction =
-  primaryAuthMigration.match(/create function public\.link_authgear_identity\(\)[\s\S]*?\$\$;/i)?.[0] ?? "";
+  primaryAuthMigration.match(/create function public\\.link_authgear_identity\\(\\)[\\s\\S]*?\\$\\$;/i)?.[0] ?? "";
 const saveFunction =
-  atomicSaveMigration.match(/create or replace function public\.create_authgear_journey\([\s\S]*?\$\$;/i)?.[0] ?? "";
+  atomicSaveMigration.match(/create or replace function public\\.create_authgear_journey\\([\\s\\S]*?\\$\\$;/i)?.[0] ?? "";
+const progressFunction =
+  progressMigration.match(/create function public\\.set_authgear_roadmap_progress\\([\\s\\S]*?\\$function\\$;/i)?.[0] ?? "";
 
 describe("Authgear SQL claim validation", () => {
   it("rejects missing or mismatched issuer, client ID, and role during account linking", () => {
-    expect(linkFunction).toMatch(/auth\.jwt\(\)\s*->>\s*'iss'\s+IS DISTINCT FROM\s+'https:\/\/hazard-vaa5a1\.authgear\.cloud'/i);
-    expect(linkFunction).toMatch(/auth\.jwt\(\)\s*->>\s*'client_id'\s+IS DISTINCT FROM\s+'dc6d6ab3e7130ca5'/i);
-    expect(linkFunction).toMatch(/auth\.jwt\(\)\s*->>\s*'role'\s+IS DISTINCT FROM\s+'authenticated'/i);
+    expect(linkFunction).toMatch(/auth\\.jwt\\(\\)\\s*->>\\s*'iss'\\s+IS DISTINCT FROM\\s+'https:\\/\\/hazard-vaa5a1\\.authgear\\.cloud'/i);
+    expect(linkFunction).toMatch(/auth\\.jwt\\(\\)\\s*->>\\s*'client_id'\\s+IS DISTINCT FROM\\s+'dc6d6ab3e7130ca5'/i);
+    expect(linkFunction).toMatch(/auth\\.jwt\\(\\)\\s*->>\\s*'role'\\s+IS DISTINCT FROM\\s+'authenticated'/i);
   });
 
   it("rejects missing or mismatched issuer, client ID, and role during atomic roadmap creation", () => {
-    expect(saveFunction).toMatch(/auth\.jwt\(\)\s*->>\s*'iss'\s+IS DISTINCT FROM\s+'https:\/\/hazard-vaa5a1\.authgear\.cloud'/i);
-    expect(saveFunction).toMatch(/auth\.jwt\(\)\s*->>\s*'client_id'\s+IS DISTINCT FROM\s+'dc6d6ab3e7130ca5'/i);
-    expect(saveFunction).toMatch(/auth\.jwt\(\)\s*->>\s*'role'\s+IS DISTINCT FROM\s+'authenticated'/i);
+    expect(saveFunction).toMatch(/auth\\.jwt\\(\\)\\s*->>\\s*'iss'\\s+IS DISTINCT FROM\\s+'https:\\/\\/hazard-vaa5a1\\.authgear\\.cloud'/i);
+    expect(saveFunction).toMatch(/auth\\.jwt\\(\\)\\s*->>\\s*'client_id'\\s+IS DISTINCT FROM\\s+'dc6d6ab3e7130ca5'/i);
+    expect(saveFunction).toMatch(/auth\\.jwt\\(\\)\\s*->>\\s*'role'\\s+IS DISTINCT FROM\\s+'authenticated'/i);
+  });
+
+  it("rejects missing or mismatched issuer, client ID, and role during atomic progress updates", () => {
+    expect(progressFunction).toMatch(/auth\\.jwt\\(\\)\\s*->>\\s*'iss'\\s+is distinct from\\s+'https:\\/\\/hazard-vaa5a1\\.authgear\\.cloud'/i);
+    expect(progressFunction).toMatch(/auth\\.jwt\\(\\)\\s*->>\\s*'client_id'\\s+is distinct from\\s+'dc6d6ab3e7130ca5'/i);
+    expect(progressFunction).toMatch(/auth\\.jwt\\(\\)\\s*->>\\s*'role'\\s+is distinct from\\s+'authenticated'/i);
+  });
+
+  it("binds atomic progress updates to a verified UUID subject and preserves caller RLS", () => {
+    expect(progressFunction).toMatch(/coalesce\\(auth\\.jwt\\(\\)\\s*->>\\s*'https:\\/\\/authgear\\.com\\/claims\\/user\\/is_verified',\\s*'false'\\)\\s*<>\\s*'true'/i);
+    expect(progressFunction).toMatch(/v_user_id\\s*:=\\s*nullif\\(auth\\.jwt\\(\\)\\s*->>\\s*'sub',\\s*''\\)::uuid/i);
+    expect(progressFunction).toMatch(/when invalid_text_representation[\\s\\S]*?raise exception 'Invalid Authgear subject'/i);
+    expect(progressFunction).toMatch(/v_user_id is null or auth\\.uid\\(\\) is distinct from v_user_id/i);
+    expect(progressFunction).toMatch(/security invoker/i);
+    expect(progressFunction).toMatch(/set search_path = pg_catalog, auth, pg_temp/i);
+    expect(progressMigration).toMatch(
+      /revoke all on function public\\.set_authgear_roadmap_progress\\(uuid,\\s*jsonb\\) from public, anon;/i
+    );
+    expect(progressMigration).toMatch(
+      /grant execute on function public\\.set_authgear_roadmap_progress\\(uuid,\\s*jsonb\\) to authenticated;/i
+    );
   });
 
   it("fails closed for missing subject and verified-email claims", () => {
-    expect(linkFunction).toMatch(/authgear_subject\s+is\s+null\s+or\s+auth\.uid\(\)\s+is\s+distinct\s+from\s+authgear_subject/i);
-    expect(linkFunction).toMatch(/coalesce\([\s\S]*?is_verified[\s\S]*?\s*,\s*'false'\)\s*<>\s*'true'/i);
-    expect(linkFunction).toMatch(/verified_email\s+is\s+null/i);
-    expect(saveFunction).toMatch(/authgear_subject\s+is\s+null\s+or\s+auth\.uid\(\)\s+is\s+distinct\s+from\s+authgear_subject/i);
-    expect(saveFunction).toMatch(/coalesce\([\s\S]*?is_verified[\s\S]*?\s*,\s*'false'\)\s*<>\s*'true'/i);
+    expect(linkFunction).toMatch(/authgear_subject\\s+is\\s+null\\s+or\\s+auth\\.uid\\(\\)\\s+is\\s+distinct\\s+from\\s+authgear_subject/i);
+    expect(linkFunction).toMatch(/coalesce\\([\\s\\S]*?is_verified[\\s\\S]*?\\s*,\\s*'false'\\)\\s*<>\\s*'true'/i);
+    expect(linkFunction).toMatch(/verified_email\\s+is\\s+null/i);
+    expect(saveFunction).toMatch(/authgear_subject\\s+is\\s+null\\s+or\\s+auth\\.uid\\(\\)\\s+is\\s+distinct\\s+from\\s+authgear_subject/i);
+    expect(saveFunction).toMatch(/coalesce\\([\\s\\S]*?is_verified[\\s\\S]*?\\s*,\\s*'false'\\)\\s*<>\\s*'true'/i);
   });
 
   it("revokes explicit authenticated defaults on future public functions and sequences", () => {
     for (const role of ["postgres", "supabase_admin"]) {
       const functionDefaultPattern =
         "ALTER DEFAULT PRIVILEGES FOR ROLE " + role +
-        " IN SCHEMA public\\s+REVOKE EXECUTE ON FUNCTIONS FROM authenticated;";
+        " IN SCHEMA public\\\\s+REVOKE EXECUTE ON FUNCTIONS FROM authenticated;";
       const sequenceDefaultPattern =
         "ALTER DEFAULT PRIVILEGES FOR ROLE " + role +
-        " IN SCHEMA public\\s+REVOKE ALL ON SEQUENCES FROM authenticated;";
+        " IN SCHEMA public\\\\s+REVOKE ALL ON SEQUENCES FROM authenticated;";
 
       expect(primaryAuthMigration).toMatch(new RegExp(functionDefaultPattern, "i"));
       expect(primaryAuthMigration).toMatch(new RegExp(sequenceDefaultPattern, "i"));
@@ -63,20 +90,20 @@ describe("Authgear SQL claim validation", () => {
 
   it("checks every public routine and allows only exact approved RPC signatures", () => {
     const routineKindChecks =
-      accessVerification.match(/p\.prokind\s+IN\s*\(\s*'f'\s*,\s*'p'\s*,\s*'a'\s*,\s*'w'\s*\)/gi) ?? [];
+      accessVerification.match(/p\\.prokind\\s+IN\\s*\\(\\s*'f'\\s*,\\s*'p'\\s*,\\s*'a'\\s*,\\s*'w'\\s*\\)/gi) ?? [];
 
     expect(routineKindChecks).toHaveLength(3);
     expect(accessVerification).toMatch(
-      /p\.oid\s+NOT\s+IN\s*\([\s\S]*?'public\.link_authgear_identity\(\)'::regprocedure[\s\S]*?'public\.create_authgear_journey\(jsonb,\s*jsonb\)'::regprocedure[\s\S]*?'public\.set_authgear_roadmap_progress\(uuid,\s*jsonb\)'::regprocedure[\s\S]*?\)/i
+      /p\\.oid\\s+NOT\\s+IN\\s*\\([\\s\\S]*?'public\\.link_authgear_identity\\(\\)'::regprocedure[\\s\\S]*?'public\\.create_authgear_journey\\(jsonb,\\s*jsonb\\)'::regprocedure[\\s\\S]*?'public\\.set_authgear_roadmap_progress\\(uuid,\\s*jsonb\\)'::regprocedure[\\s\\S]*?\\)/i
     );
-    expect(accessVerification).not.toMatch(/p\.proname\s+NOT\s+IN/i);
+    expect(accessVerification).not.toMatch(/p\\.proname\\s+NOT\\s+IN/i);
   });
 
   it("requires authenticated execution for every approved Authgear RPC", () => {
     const requiredRpcGrants = [
-      /has_function_privilege\s*\(\s*'authenticated'\s*,\s*'public\.link_authgear_identity\(\)'::regprocedure\s*,\s*'EXECUTE'\s*\)/i,
-      /has_function_privilege\s*\(\s*'authenticated'\s*,\s*'public\.create_authgear_journey\(jsonb,\s*jsonb\)'::regprocedure\s*,\s*'EXECUTE'\s*\)/i,
-      /has_function_privilege\s*\(\s*'authenticated'\s*,\s*'public\.set_authgear_roadmap_progress\(uuid,\s*jsonb\)'::regprocedure\s*,\s*'EXECUTE'\s*\)/i,
+      /has_function_privilege\\s*\\(\\s*'authenticated'\\s*,\\s*'public\\.link_authgear_identity\\(\\)'::regprocedure\\s*,\\s*'EXECUTE'\\s*\\)/i,
+      /has_function_privilege\\s*\\(\\s*'authenticated'\\s*,\\s*'public\\.create_authgear_journey\\(jsonb,\\s*jsonb\\)'::regprocedure\\s*,\\s*'EXECUTE'\\s*\\)/i,
+      /has_function_privilege\\s*\\(\\s*'authenticated'\\s*,\\s*'public\\.set_authgear_roadmap_progress\\(uuid,\\s*jsonb\\)'::regprocedure\\s*,\\s*'EXECUTE'\\s*\\)/i,
     ];
 
     for (const grantCheck of requiredRpcGrants) {
@@ -86,16 +113,16 @@ describe("Authgear SQL claim validation", () => {
 
   it("checks that PUBLIC cannot execute any public routine", () => {
     expect(accessVerification).toMatch(
-      /aclexplode\s*\(\s*coalesce\s*\(\s*p\.proacl\s*,\s*acldefault\s*\(\s*'f'\s*,\s*p\.proowner\s*\)\s*\)\s*\)/i
+      /aclexplode\\s*\\(\\s*coalesce\\s*\\(\\s*p\\.proacl\\s*,\\s*acldefault\\s*\\(\\s*'f'\\s*,\\s*p\\.proowner\\s*\\)\\s*\\)\\s*\\)/i
     );
     expect(accessVerification).toMatch(
-      /acl\.grantee\s*=\s*0[\s\S]*?acl\.privilege_type\s*=\s*'EXECUTE'/i
+      /acl\\.grantee\\s*=\\s*0[\\s\\S]*?acl\\.privilege_type\\s*=\\s*'EXECUTE'/i
     );
   });
 
   it("requires row-level security on every public table", () => {
     expect(accessVerification).toMatch(
-      /FROM pg_class c\s+JOIN pg_namespace n ON n\.oid = c\.relnamespace[\s\S]*?n\.nspname = 'public'[\s\S]*?c\.relkind IN \('r', 'p'\)[\s\S]*?NOT c\.relrowsecurity[\s\S]*?RAISE EXCEPTION 'RLS is disabled on one or more public tables'/i
+      /FROM pg_class c\\s+JOIN pg_namespace n ON n\\.oid = c\\.relnamespace[\\s\\S]*?n\\.nspname = 'public'[\\s\\S]*?c\\.relkind IN \\('r', 'p'\\)[\\s\\S]*?NOT c\\.relrowsecurity[\\s\\S]*?RAISE EXCEPTION 'RLS is disabled on one or more public tables'/i
     );
   });
 
@@ -116,30 +143,30 @@ describe("Authgear SQL claim validation", () => {
     }
 
     expect(accessVerification).toMatch(
-      /FROM pg_policies[\s\S]*?tablename\s*=\s*policy_record\.table_name[\s\S]*?policyname\s*=\s*policy_record\.policy_name/i
+      /FROM pg_policies[\\s\\S]*?tablename\\s*=\\s*policy_record\\.table_name[\\s\\S]*?policyname\\s*=\\s*policy_record\\.policy_name/i
     );
-    expect(accessVerification).toMatch(/permissive\s*=\s*'RESTRICTIVE'/i);
-    expect(accessVerification).toMatch(/roles\s*=\s*ARRAY\['authenticated'\]::name\[\]/i);
-    expect(accessVerification).toMatch(/cmd\s*=\s*'ALL'/i);
+    expect(accessVerification).toMatch(/permissive\\s*=\\s*'RESTRICTIVE'/i);
+    expect(accessVerification).toMatch(/roles\\s*=\\s*ARRAY\\['authenticated'\\]::name\\[\\]/i);
+    expect(accessVerification).toMatch(/cmd\\s*=\\s*'ALL'/i);
     expect(accessVerification).toContain("'https://hazard-vaa5a1.authgear.cloud'");
     expect(accessVerification).toContain("'dc6d6ab3e7130ca5'");
     expect(accessVerification).toContain("'https://authgear.com/claims/user/is_verified'");
-    expect((accessVerification.match(/IN COALESCE\(qual, ''\)/gi) ?? [])).toHaveLength(3);
-    expect((accessVerification.match(/IN COALESCE\(with_check, ''\)/gi) ?? [])).toHaveLength(3);
+    expect((accessVerification.match(/IN COALESCE\\(qual, ''\\)/gi) ?? [])).toHaveLength(3);
+    expect((accessVerification.match(/IN COALESCE\\(with_check, ''\\)/gi) ?? [])).toHaveLength(3);
   });
 
 
   it("checks default privileges for every public-schema object owner", () => {
     const defaultAclChecks =
       accessVerification.match(
-        /IF EXISTS\s*\(\s*SELECT 1\s+FROM pg_default_acl d[\s\S]*?\)\s*THEN/gi
+        /IF EXISTS\\s*\\(\\s*SELECT 1\\s+FROM pg_default_acl d[\\s\\S]*?\\)\\s*THEN/gi
       ) ?? [];
 
     expect(defaultAclChecks).toHaveLength(4);
 
     for (const defaultAclCheck of defaultAclChecks) {
-      expect(defaultAclCheck).toMatch(/d\.defaclnamespace\s*=\s*'public'::regnamespace/i);
-      expect(defaultAclCheck).not.toMatch(/d\.defaclrole\s+IN\s*\(/i);
+      expect(defaultAclCheck).toMatch(/d\\.defaclnamespace\\s*=\\s*'public'::regnamespace/i);
+      expect(defaultAclCheck).not.toMatch(/d\\.defaclrole\\s+IN\\s*\\(/i);
     }
   });
 
