@@ -9,6 +9,10 @@ const atomicSaveMigration = readFileSync(
   new URL("../../../supabase/migrations/20261126130000_atomic_roadmap_save.sql", import.meta.url),
   "utf8"
 );
+const progressMigration = readFileSync(
+  new URL("../../../supabase/migrations/20261210120000_authgear_atomic_roadmap_progress.sql", import.meta.url),
+  "utf8"
+);
 const accessVerification = readFileSync(
   new URL("../../../supabase/tests/anon_public_access.sql", import.meta.url),
   "utf8"
@@ -18,6 +22,8 @@ const linkFunction =
   primaryAuthMigration.match(/create function public\.link_authgear_identity\(\)[\s\S]*?\$\$;/i)?.[0] ?? "";
 const saveFunction =
   atomicSaveMigration.match(/create or replace function public\.create_authgear_journey\([\s\S]*?\$\$;/i)?.[0] ?? "";
+const progressFunction =
+  progressMigration.match(/create function public\.set_authgear_roadmap_progress\([\s\S]*?\$function\$;/i)?.[0] ?? "";
 
 describe("Authgear SQL claim validation", () => {
   it("rejects missing or mismatched issuer, client ID, and role during account linking", () => {
@@ -30,6 +36,27 @@ describe("Authgear SQL claim validation", () => {
     expect(saveFunction).toMatch(/auth\.jwt\(\)\s*->>\s*'iss'\s+IS DISTINCT FROM\s+'https:\/\/hazard-vaa5a1\.authgear\.cloud'/i);
     expect(saveFunction).toMatch(/auth\.jwt\(\)\s*->>\s*'client_id'\s+IS DISTINCT FROM\s+'dc6d6ab3e7130ca5'/i);
     expect(saveFunction).toMatch(/auth\.jwt\(\)\s*->>\s*'role'\s+IS DISTINCT FROM\s+'authenticated'/i);
+  });
+
+  it("rejects missing or mismatched issuer, client ID, and role during atomic progress updates", () => {
+    expect(progressFunction).toMatch(/auth\.jwt\(\)\s*->>\s*'iss'\s+is distinct from\s+'https:\/\/hazard-vaa5a1\.authgear\.cloud'/i);
+    expect(progressFunction).toMatch(/auth\.jwt\(\)\s*->>\s*'client_id'\s+is distinct from\s+'dc6d6ab3e7130ca5'/i);
+    expect(progressFunction).toMatch(/auth\.jwt\(\)\s*->>\s*'role'\s+is distinct from\s+'authenticated'/i);
+  });
+
+  it("binds atomic progress updates to a verified UUID subject and preserves caller RLS", () => {
+    expect(progressFunction).toMatch(/coalesce\(auth\.jwt\(\)\s*->>\s*'https:\/\/authgear\.com\/claims\/user\/is_verified',\s*'false'\)\s*<>\s*'true'/i);
+    expect(progressFunction).toMatch(/v_user_id\s*:=\s*nullif\(auth\.jwt\(\)\s*->>\s*'sub',\s*''\)::uuid/i);
+    expect(progressFunction).toMatch(/when invalid_text_representation[\s\S]*?raise exception 'Invalid Authgear subject'/i);
+    expect(progressFunction).toMatch(/v_user_id is null or auth\.uid\(\) is distinct from v_user_id/i);
+    expect(progressFunction).toMatch(/security invoker/i);
+    expect(progressFunction).toMatch(/set search_path = pg_catalog, auth, pg_temp/i);
+    expect(progressMigration).toMatch(
+      /revoke all on function public\.set_authgear_roadmap_progress\(uuid,\s*jsonb\) from public, anon;/i
+    );
+    expect(progressMigration).toMatch(
+      /grant execute on function public\.set_authgear_roadmap_progress\(uuid,\s*jsonb\) to authenticated;/i
+    );
   });
 
   it("fails closed for missing subject and verified-email claims", () => {
@@ -128,7 +155,6 @@ describe("Authgear SQL claim validation", () => {
     expect((accessVerification.match(/IN COALESCE\(with_check, ''\)/gi) ?? [])).toHaveLength(3);
   });
 
-
   it("checks default privileges for every public-schema object owner", () => {
     const defaultAclChecks =
       accessVerification.match(
@@ -142,5 +168,4 @@ describe("Authgear SQL claim validation", () => {
       expect(defaultAclCheck).not.toMatch(/d\.defaclrole\s+IN\s*\(/i);
     }
   });
-
 });
