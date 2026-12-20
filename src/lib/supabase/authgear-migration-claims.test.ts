@@ -169,14 +169,14 @@ describe("Authgear SQL claim validation", () => {
     }
   });
   it("pins the SECURITY DEFINER identity linker to trusted schemas only", () => {
-    const linkFunctionHeader = linkFunction.split(/\\bas\\s+\\$\\$/i)[0] ?? "";
+    const linkFunctionHeader = linkFunction.split(/\bas\s+\$\$/i)[0] ?? "";
 
     expect(linkFunctionHeader).toMatch(/security definer/i);
     expect(linkFunctionHeader).toMatch(
-      /set search_path\\s*=\\s*pg_catalog\\s*,\\s*pg_temp/i
+      /set search_path\s*=\s*pg_catalog\s*,\s*pg_temp/i
     );
     expect(linkFunctionHeader).not.toMatch(
-      /set search_path\\s*=[^;]*\\b(public|auth)\\b/i
+      /set search_path\s*=[^;]*\b(public|auth)\b/i
     );
     expect(accessVerification).toContain(
       "Authgear identity-link SECURITY DEFINER function has an unsafe search_path"
