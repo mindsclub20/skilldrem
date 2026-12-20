@@ -11,6 +11,20 @@ DECLARE
   column_record record;
   policy_record record;
 BEGIN
+  -- The identity-link RPC is SECURITY DEFINER. Require a minimal trusted path.
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_proc p
+    WHERE p.oid = 'public.link_authgear_identity()'::regprocedure
+      AND p.prosecdef
+      AND EXISTS (
+        SELECT 1
+        FROM unnest(COALESCE(p.proconfig, ARRAY[]::text[])) AS settings(setting)
+        WHERE setting = 'search_path=pg_catalog, pg_temp'
+      )
+  ) THEN
+    RAISE EXCEPTION 'Authgear identity-link SECURITY DEFINER function has an unsafe search_path';
+  END IF;
   IF EXISTS (
     SELECT 1
     FROM pg_class c
