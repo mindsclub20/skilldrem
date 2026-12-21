@@ -209,8 +209,31 @@ describe("Authgear SQL claim validation", () => {
 
 
   it("rejects client-owned SECURITY DEFINER routines across the public schema", () => {
-    expect(accessVerification).toMatch(
-      /JOIN pg_namespace n ON n\\.oid = p\\.pronamespace[\\s\\S]*?JOIN pg_roles owner_role ON owner_role\\.oid = p\\.proowner[\\s\\S]*?n\\.nspname = 'public'[\\s\\S]*?p\\.prokind IN \\('f', 'p'\\)[\\s\\S]*?p\\.prosecdef[\\s\\S]*?owner_role\\.rolname IN \\('anon', 'authenticated', 'service_role'\\)[\\s\\S]*?RAISE EXCEPTION 'Public SECURITY DEFINER routine has an unsafe owner'/i
+    const publicDefinerOwnerGuardStart = accessVerification.indexOf(
+      "-- No public SECURITY DEFINER routine may be owned by an API role."
     );
+    const publicDefinerOwnerGuardEnd = accessVerification.indexOf(
+      "RAISE EXCEPTION 'Public SECURITY DEFINER routine has an unsafe owner';",
+      publicDefinerOwnerGuardStart
+    );
+    const publicDefinerOwnerGuard = accessVerification.slice(
+      publicDefinerOwnerGuardStart,
+      publicDefinerOwnerGuardEnd
+    );
+
+    expect(publicDefinerOwnerGuardStart).toBeGreaterThanOrEqual(0);
+    expect(publicDefinerOwnerGuard).toContain(
+      "JOIN pg_namespace n ON n.oid = p.pronamespace"
+    );
+    expect(publicDefinerOwnerGuard).toContain(
+      "JOIN pg_roles owner_role ON owner_role.oid = p.proowner"
+    );
+    expect(publicDefinerOwnerGuard).toContain("n.nspname = 'public'");
+    expect(publicDefinerOwnerGuard).toContain("p.prokind IN ('f', 'p')");
+    expect(publicDefinerOwnerGuard).toContain("p.prosecdef");
+    expect(publicDefinerOwnerGuard).toContain(
+      "owner_role.rolname IN ('anon', 'authenticated', 'service_role')"
+    );
+    expect(publicDefinerOwnerGuardEnd).toBeGreaterThan(publicDefinerOwnerGuardStart);
   });
 });
