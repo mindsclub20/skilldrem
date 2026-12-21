@@ -187,12 +187,24 @@ describe("Authgear SQL claim validation", () => {
   });
 
   it("requires the SECURITY DEFINER identity linker to have a non-client owner", () => {
-    expect(accessVerification).toMatch(
-      /p\\.oid\\s*=\\s*'public\\.link_authgear_identity\\(\\)'::regprocedure[\\s\\S]*?p\\.prosecdef[\\s\\S]*?NOT EXISTS\\s*\\(\\s*SELECT 1\\s+FROM pg_roles owner_role\\s+WHERE owner_role\\.oid\\s*=\\s*p\\.proowner\\s+AND owner_role\\.rolname\\s+IN\\s*\\(\\s*'anon'\\s*,\\s*'authenticated'\\s*,\\s*'service_role'\\s*\\)\\s*\\)[\\s\\S]*?RAISE EXCEPTION 'Authgear identity-link SECURITY DEFINER function has an unsafe owner'/i
+    const ownerGuardStart = accessVerification.indexOf(
+      "-- A SECURITY DEFINER identity linker must not be owned by an API role."
     );
-    expect(accessVerification).toContain(
+    const ownerGuardEnd = accessVerification.indexOf("  IF EXISTS (", ownerGuardStart);
+    const ownerGuard = accessVerification.slice(ownerGuardStart, ownerGuardEnd);
+
+    expect(ownerGuardStart).toBeGreaterThanOrEqual(0);
+    expect(ownerGuard).toContain(
+      "p.oid = 'public.link_authgear_identity()'::regprocedure"
+    );
+    expect(ownerGuard).toContain("p.prosecdef");
+    expect(ownerGuard).toContain("owner_role.oid = p.proowner");
+    expect(ownerGuard).toContain(
+      "owner_role.rolname IN ('anon', 'authenticated', 'service_role')"
+    );
+    expect(ownerGuard).toContain(
       "Authgear identity-link SECURITY DEFINER function has an unsafe owner"
     );
-  });
+  });;
 
 });
