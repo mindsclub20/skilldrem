@@ -186,4 +186,13 @@ describe("Authgear SQL claim validation", () => {
     );
   });
 
+  it("requires the SECURITY DEFINER identity linker to have a non-client owner", () => {
+    expect(accessVerification).toMatch(
+      /p\\.oid\\s*=\\s*'public\\.link_authgear_identity\\(\\)'::regprocedure[\\s\\S]*?p\\.prosecdef[\\s\\S]*?NOT EXISTS\\s*\\(\\s*SELECT 1\\s+FROM pg_roles owner_role\\s+WHERE owner_role\\.oid\\s*=\\s*p\\.proowner\\s+AND owner_role\\.rolname\\s+IN\\s*\\(\\s*'anon'\\s*,\\s*'authenticated'\\s*,\\s*'service_role'\\s*\\)\\s*\\)[\\s\\S]*?RAISE EXCEPTION 'Authgear identity-link SECURITY DEFINER function has an unsafe owner'/i
+    );
+    expect(accessVerification).toContain(
+      "Authgear identity-link SECURITY DEFINER function has an unsafe owner"
+    );
+  });
+
 });
