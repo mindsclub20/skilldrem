@@ -25,6 +25,22 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Authgear identity-link SECURITY DEFINER function has an unsafe search_path';
   END IF;
+  -- A SECURITY DEFINER identity linker must not be owned by an API role.
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_proc p
+    WHERE p.oid = 'public.link_authgear_identity()'::regprocedure
+      AND p.prosecdef
+      AND NOT EXISTS (
+        SELECT 1
+        FROM pg_roles owner_role
+        WHERE owner_role.oid = p.proowner
+          AND owner_role.rolname IN ('anon', 'authenticated', 'service_role')
+      )
+  ) THEN
+    RAISE EXCEPTION 'Authgear identity-link SECURITY DEFINER function has an unsafe owner';
+  END IF;
+
   IF EXISTS (
     SELECT 1
     FROM pg_class c
