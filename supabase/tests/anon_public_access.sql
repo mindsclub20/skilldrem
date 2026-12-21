@@ -41,6 +41,20 @@ BEGIN
     RAISE EXCEPTION 'Authgear identity-link SECURITY DEFINER function has an unsafe owner';
   END IF;
 
+  -- No public SECURITY DEFINER routine may be owned by an API role.
+  IF EXISTS (
+    SELECT 1
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    JOIN pg_roles owner_role ON owner_role.oid = p.proowner
+    WHERE n.nspname = 'public'
+      AND p.prokind IN ('f', 'p')
+      AND p.prosecdef
+      AND owner_role.rolname IN ('anon', 'authenticated', 'service_role')
+  ) THEN
+    RAISE EXCEPTION 'Public SECURITY DEFINER routine has an unsafe owner';
+  END IF;
+
   IF EXISTS (
     SELECT 1
     FROM pg_class c
