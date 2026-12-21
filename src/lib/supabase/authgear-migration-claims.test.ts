@@ -207,4 +207,10 @@ describe("Authgear SQL claim validation", () => {
     );
   });;
 
+
+  it("rejects client-owned SECURITY DEFINER routines across the public schema", () => {
+    expect(accessVerification).toMatch(
+      /JOIN pg_namespace n ON n\\.oid = p\\.pronamespace[\\s\\S]*?JOIN pg_roles owner_role ON owner_role\\.oid = p\\.proowner[\\s\\S]*?n\\.nspname = 'public'[\\s\\S]*?p\\.prokind IN \\('f', 'p'\\)[\\s\\S]*?p\\.prosecdef[\\s\\S]*?owner_role\\.rolname IN \\('anon', 'authenticated', 'service_role'\\)[\\s\\S]*?RAISE EXCEPTION 'Public SECURITY DEFINER routine has an unsafe owner'/i
+    );
+  });
 });
