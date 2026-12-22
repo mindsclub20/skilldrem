@@ -236,4 +236,25 @@ describe("Authgear SQL claim validation", () => {
     );
     expect(publicDefinerOwnerGuardEnd).toBeGreaterThan(publicDefinerOwnerGuardStart);
   });
+
+  it("checks global and public-schema default ACLs for application roles", () => {
+    const defaultAclGuardStart = accessVerification.indexOf(
+      "-- Inspect every object owner: a new owner must not reintroduce unsafe defaults."
+    );
+    const defaultAclGuardEnd = accessVerification.indexOf(
+      "FOR column_record IN",
+      defaultAclGuardStart
+    );
+    const defaultAclGuard = accessVerification.slice(
+      defaultAclGuardStart,
+      defaultAclGuardEnd
+    );
+
+    expect(defaultAclGuardStart).toBeGreaterThanOrEqual(0);
+    expect(defaultAclGuardEnd).toBeGreaterThan(defaultAclGuardStart);
+    expect(
+      defaultAclGuard.match(/d\\.defaclnamespace IN \\(0::oid, 'public'::regnamespace\\)/g) ?? []
+    ).toHaveLength(4);
+  });
+
 });
