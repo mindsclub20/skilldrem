@@ -257,4 +257,19 @@ describe("Authgear SQL claim validation", () => {
     ).toBe(4);
   });
 
+  it("keeps the atomic roadmap creation RPC invoker-only with a trusted search_path", () => {
+    const saveFunctionHeader = saveFunction.split(/\\bas\\s+\\$\\$/i)[0] ?? "";
+
+    expect(saveFunctionHeader).toMatch(/security invoker/i);
+    expect(saveFunctionHeader).toMatch(
+      /set search_path\\s*=\\s*pg_catalog\\s*,\\s*auth\\s*,\\s*pg_temp/i
+    );
+    expect(saveFunctionHeader).not.toMatch(
+      /set search_path\\s*=[^;]*\\bpublic\\b/i
+    );
+    expect(accessVerification).toMatch(
+      /p\\.oid\\s*=\\s*'public\\.create_authgear_journey\\(jsonb,\\s*jsonb\\)'::regprocedure[\\s\\S]*?not p\\.prosecdef[\\s\\S]*?setting\\s*=\\s*'search_path=pg_catalog, auth, pg_temp'[\\s\\S]*?RAISE EXCEPTION 'Authgear roadmap creation RPC has an unsafe search_path or security mode'/i
+    );
+  });
+
 });
