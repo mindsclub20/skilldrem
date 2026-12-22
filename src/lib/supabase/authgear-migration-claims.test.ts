@@ -164,7 +164,7 @@ describe("Authgear SQL claim validation", () => {
     expect(defaultAclChecks).toHaveLength(4);
 
     for (const defaultAclCheck of defaultAclChecks) {
-      expect(defaultAclCheck).toMatch(/d\.defaclnamespace\s*=\s*'public'::regnamespace/i);
+      expect(defaultAclCheck).toMatch(/d\.defaclnamespace\s+IN\s*\(0::oid,\s*'public'::regnamespace\)/i);
       expect(defaultAclCheck).not.toMatch(/d\.defaclrole\s+IN\s*\(/i);
     }
   });
