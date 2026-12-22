@@ -11,7 +11,7 @@ create or replace function public.create_authgear_journey(
 returns jsonb
 language plpgsql
 security invoker
-set search_path = public, auth, pg_temp
+set search_path = pg_catalog, auth, pg_temp
 as $$
 declare
   authgear_subject uuid;
