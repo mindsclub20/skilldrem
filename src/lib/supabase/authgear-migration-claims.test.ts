@@ -253,8 +253,8 @@ describe("Authgear SQL claim validation", () => {
     expect(defaultAclGuardStart).toBeGreaterThanOrEqual(0);
     expect(defaultAclGuardEnd).toBeGreaterThan(defaultAclGuardStart);
     expect(
-      defaultAclGuard.match(/d\\.defaclnamespace IN \\(0::oid, 'public'::regnamespace\\)/g) ?? []
-    ).toHaveLength(4);
+      defaultAclGuard.split("d.defaclnamespace IN (0::oid, 'public'::regnamespace)").length - 1
+    ).toBe(4);
   });
 
 });
