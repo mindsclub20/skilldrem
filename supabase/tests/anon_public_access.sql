@@ -25,6 +25,21 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Authgear identity-link SECURITY DEFINER function has an unsafe search_path';
   END IF;
+  -- The roadmap creation RPC is SECURITY INVOKER; keep its path free of public.
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_proc p
+    WHERE p.oid = 'public.create_authgear_journey(jsonb, jsonb)'::regprocedure
+      AND NOT p.prosecdef
+      AND EXISTS (
+        SELECT 1
+        FROM unnest(COALESCE(p.proconfig, ARRAY[]::text[])) AS settings(setting)
+        WHERE setting = 'search_path=pg_catalog, auth, pg_temp'
+      )
+  ) THEN
+    RAISE EXCEPTION 'Authgear roadmap creation RPC has an unsafe search_path or security mode';
+  END IF;
+
   -- A SECURITY DEFINER identity linker must not be owned by an API role.
   IF NOT EXISTS (
     SELECT 1
