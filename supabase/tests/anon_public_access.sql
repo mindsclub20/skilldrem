@@ -301,7 +301,7 @@ BEGIN
     SELECT 1
     FROM pg_default_acl d
     CROSS JOIN LATERAL aclexplode(d.defaclacl) acl
-    WHERE d.defaclnamespace = 'public'::regnamespace
+    WHERE d.defaclnamespace IN (0::oid, 'public'::regnamespace)
       AND d.defaclobjtype IN ('r', 'S', 'f')
       AND acl.grantee = 'anon'::regrole
   ) THEN
@@ -312,7 +312,7 @@ BEGIN
     SELECT 1
     FROM pg_default_acl d
     CROSS JOIN LATERAL aclexplode(d.defaclacl) acl
-    WHERE d.defaclnamespace = 'public'::regnamespace
+    WHERE d.defaclnamespace IN (0::oid, 'public'::regnamespace)
       AND d.defaclobjtype = 'r'
       AND acl.grantee = 'authenticated'::regrole
       AND acl.privilege_type IN ('TRUNCATE', 'REFERENCES', 'TRIGGER', 'MAINTAIN')
@@ -324,7 +324,7 @@ BEGIN
     SELECT 1
     FROM pg_default_acl d
     CROSS JOIN LATERAL aclexplode(d.defaclacl) acl
-    WHERE d.defaclnamespace = 'public'::regnamespace
+    WHERE d.defaclnamespace IN (0::oid, 'public'::regnamespace)
       AND d.defaclobjtype = 'f'
       AND acl.grantee = 'authenticated'::regrole
       AND acl.privilege_type = 'EXECUTE'
@@ -336,7 +336,7 @@ BEGIN
     SELECT 1
     FROM pg_default_acl d
     CROSS JOIN LATERAL aclexplode(d.defaclacl) acl
-    WHERE d.defaclnamespace = 'public'::regnamespace
+    WHERE d.defaclnamespace IN (0::oid, 'public'::regnamespace)
       AND d.defaclobjtype = 'S'
       AND acl.grantee = 'authenticated'::regrole
   ) THEN
