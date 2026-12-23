@@ -2,12 +2,13 @@ name: Skilldrem quality checks
 
 on:
   pull_request:
-    branches: [main, "feature/**", "fix/**"]
+    branches: [main, "feature/**", "fix/**", "test/**"]
   push:
     branches:
       - main
       - "feature/**"
       - "fix/**"
+      - "test/**"
 
 permissions:
   contents: read
