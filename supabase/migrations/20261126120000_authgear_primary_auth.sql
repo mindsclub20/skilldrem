@@ -328,7 +328,7 @@ grant execute on function public.link_authgear_identity() to authenticated;
 create or replace function public.guard_profile_admin_flag()
 returns trigger
 language plpgsql
-set search_path = public
+set search_path = pg_catalog, pg_temp
 as $guard$
 begin
   if current_user in ('postgres', 'service_role', 'supabase_admin') then

@@ -40,6 +40,22 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Authgear identity-link SECURITY DEFINER function has an unsafe owner';
   END IF;
+ 
+  -- Verify the profile-admin trigger function uses a trusted search_path.
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_proc p
+    WHERE p.oid = 'public.guard_profile_admin_flag()'::regprocedure
+      AND NOT p.prosecdef
+      AND EXISTS (
+        SELECT 1
+        FROM unnest(COALESCE(p.proconfig, ARRAY[]::text[])) AS settings(setting)
+        WHERE setting = 'search_path=pg_catalog, pg_temp'
+      )
+  ) THEN
+    RAISE EXCEPTION 'Profile admin trigger function has an unsafe security mode or search_path';
+  END IF;
+
 
   -- No public SECURITY DEFINER routine may be owned by an API role.
   IF EXISTS (
