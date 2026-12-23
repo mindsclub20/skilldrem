@@ -24,6 +24,11 @@ const saveFunction =
   atomicSaveMigration.match(/create or replace function public\.create_authgear_journey\([\s\S]*?\$\$;/i)?.[0] ?? "";
 const progressFunction =
   progressMigration.match(/create function public\.set_authgear_roadmap_progress\([\s\S]*?\$function\$;/i)?.[0] ?? "";
+const profileAdminGuardFunction =
+  primaryAuthMigration.match(
+    /create or replace function public\.guard_profile_admin_flag\(\)[\s\S]*?\$guard\$;/i
+  )?.[0] ?? "";
+
 
 describe("Authgear SQL claim validation", () => {
   it("rejects missing or mismatched issuer, client ID, and role during account linking", () => {
@@ -255,6 +260,33 @@ describe("Authgear SQL claim validation", () => {
     expect(
       defaultAclGuard.split("d.defaclnamespace IN (0::oid, 'public'::regnamespace)").length - 1
     ).toBe(4);
+  });
+
+  it("keeps the profile-admin trigger function on a trusted search_path", () => {
+    expect(profileAdminGuardFunction).toMatch(
+      /set search_path\s*=\s*pg_catalog\s*,\s*pg_temp/i
+    );
+    expect(profileAdminGuardFunction).not.toMatch(/set search_path\s*=\s*public/i);
+    expect(profileAdminGuardFunction).not.toMatch(/\bsecurity\s+definer\b/i);
+  });
+
+  it("verifies the stored profile-admin trigger function security mode and search_path", () => {
+    const profileAdminGuardStart = accessVerification.indexOf(
+      "-- Verify the profile-admin trigger function uses a trusted search_path."
+    );
+    const profileAdminGuardEnd = accessVerification.indexOf("END IF;", profileAdminGuardStart);
+    const profileAdminGuard = accessVerification.slice(
+      profileAdminGuardStart,
+      profileAdminGuardEnd
+    );
+
+    expect(profileAdminGuardStart).toBeGreaterThanOrEqual(0);
+    expect(profileAdminGuard).toContain(
+      "'public.guard_profile_admin_flag()'::regprocedure"
+    );
+    expect(profileAdminGuard).toContain("AND NOT p.prosecdef");
+    expect(profileAdminGuard).toContain("search_path=pg_catalog, pg_temp");
+    expect(profileAdminGuardEnd).toBeGreaterThan(profileAdminGuardStart);
   });
 
 });
