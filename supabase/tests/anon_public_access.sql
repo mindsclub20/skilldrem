@@ -57,6 +57,23 @@ BEGIN
   END IF;
 
 
+  -- Verify the profile-admin guard is installed and enabled on public.profiles.
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_trigger t
+    WHERE t.tgname = 'guard_profile_admin_flag'
+      AND t.tgrelid = 'public.profiles'::regclass
+      AND t.tgfoid = 'public.guard_profile_admin_flag()'::regprocedure
+      AND NOT t.tgisinternal
+      AND t.tgenabled IN ('O', 'A')
+      AND (t.tgtype & 1) = 1
+      AND (t.tgtype & 2) = 2
+      AND (t.tgtype & 4) = 4
+      AND (t.tgtype & 16) = 16
+  ) THEN
+    RAISE EXCEPTION 'Profile admin guard trigger is missing, disabled, or incorrectly attached';
+  END IF;
+
   -- No public SECURITY DEFINER routine may be owned by an API role.
   IF EXISTS (
     SELECT 1
