@@ -289,4 +289,31 @@ describe("Authgear SQL claim validation", () => {
     expect(profileAdminGuardEnd).toBeGreaterThan(profileAdminGuardStart);
   });
 
+
+  it("verifies the profile-admin guard trigger is installed and enabled on public.profiles", () => {
+    const profileAdminTriggerStart = accessVerification.indexOf(
+      "-- Verify the profile-admin guard is installed and enabled on public.profiles."
+    );
+    const profileAdminTriggerEnd = accessVerification.indexOf("END IF;", profileAdminTriggerStart);
+    const profileAdminTrigger = accessVerification.slice(
+      profileAdminTriggerStart,
+      profileAdminTriggerEnd
+    );
+
+    expect(profileAdminTriggerStart).toBeGreaterThanOrEqual(0);
+    expect(profileAdminTrigger).toContain("FROM pg_trigger t");
+    expect(profileAdminTrigger).toContain("t.tgname = 'guard_profile_admin_flag'");
+    expect(profileAdminTrigger).toContain("t.tgrelid = 'public.profiles'::regclass");
+    expect(profileAdminTrigger).toContain(
+      "t.tgfoid = 'public.guard_profile_admin_flag()'::regprocedure"
+    );
+    expect(profileAdminTrigger).toContain("NOT t.tgisinternal");
+    expect(profileAdminTrigger).toContain("t.tgenabled IN ('O', 'A')");
+    expect(profileAdminTrigger).toContain("(t.tgtype & 1) = 1");
+    expect(profileAdminTrigger).toContain("(t.tgtype & 2) = 2");
+    expect(profileAdminTrigger).toContain("(t.tgtype & 4) = 4");
+    expect(profileAdminTrigger).toContain("(t.tgtype & 16) = 16");
+    expect(profileAdminTriggerEnd).toBeGreaterThan(profileAdminTriggerStart);
+  });
+
 });
