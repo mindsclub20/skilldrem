@@ -66,6 +66,8 @@ BEGIN
       AND t.tgfoid = 'public.guard_profile_admin_flag()'::regprocedure
       AND NOT t.tgisinternal
       AND t.tgenabled IN ('O', 'A')
+      AND t.tgqual IS NULL
+      AND cardinality(t.tgattr) = 0
       AND (t.tgtype & 1) = 1
       AND (t.tgtype & 2) = 2
       AND (t.tgtype & 4) = 4
