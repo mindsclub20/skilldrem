@@ -309,6 +309,8 @@ describe("Authgear SQL claim validation", () => {
     );
     expect(profileAdminTrigger).toContain("NOT t.tgisinternal");
     expect(profileAdminTrigger).toContain("t.tgenabled IN ('O', 'A')");
+    expect(profileAdminTrigger).toContain("AND t.tgqual IS NULL");
+    expect(profileAdminTrigger).toContain("AND cardinality(t.tgattr) = 0");
     expect(profileAdminTrigger).toContain("(t.tgtype & 1) = 1");
     expect(profileAdminTrigger).toContain("(t.tgtype & 2) = 2");
     expect(profileAdminTrigger).toContain("(t.tgtype & 4) = 4");
