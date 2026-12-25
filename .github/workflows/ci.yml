@@ -2,11 +2,13 @@ name: Skilldrem quality checks
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, "feature/**", "fix/**", "test/**"]
   push:
     branches:
       - main
       - "feature/**"
+      - "fix/**"
+      - "test/**"
 
 permissions:
   contents: read
@@ -14,6 +16,7 @@ permissions:
 jobs:
   quality:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -23,6 +26,8 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Lint
+        run: npm run lint
       - name: Run tests
         run: npm test
       - name: Type check
