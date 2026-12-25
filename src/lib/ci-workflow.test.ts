@@ -5,6 +5,12 @@ const workflow = readFileSync(
   new URL("../../.github/workflows/ci.yml", import.meta.url),
   "utf8"
 );
+const packageJson = JSON.parse(
+  readFileSync(new URL("../../package.json", import.meta.url), "utf8")
+) as { scripts: { lint: string } };
+const eslintConfig = JSON.parse(
+  readFileSync(new URL("../../.eslintrc.json", import.meta.url), "utf8")
+) as { extends: string[] };
 
 const pullRequestBlock =
   workflow.match(/^  pull_request:\s*\n([\s\S]*?)(?=^  push:)/m)?.[1] ?? "";
@@ -27,5 +33,10 @@ describe("mainline CI coverage", () => {
 
   it("runs a dedicated lint step before tests", () => {
     expect(workflow).toContain("      - name: Lint\n        run: npm run lint");
+  });
+
+  it("uses the Next.js 15 lint command and its recommended TypeScript rules", () => {
+    expect(packageJson.scripts.lint).toBe("next lint");
+    expect(eslintConfig.extends).toEqual(["next/core-web-vitals", "next/typescript"]);
   });
 });
