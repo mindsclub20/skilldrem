@@ -45,6 +45,23 @@ describe("verifyAuthgearAccessToken", () => {
     await expect(verifyAuthgearAccessToken(token, jwks, config)).resolves.toMatchObject({ id: subject });
   });
 
+  it("rejects a signed token without an expiration claim", async () => {
+    const { pair, jwks } = await makeKeySet();
+    const token = await new SignJWT({
+      client_id: config.clientId,
+      role: "authenticated",
+      "https://authgear.com/claims/user/is_verified": true,
+    })
+      .setProtectedHeader({ alg: "RS256", kid: "test-key" })
+      .setIssuer(endpoint)
+      .setAudience(endpoint)
+      .setSubject(subject)
+      .setIssuedAt()
+      .sign(pair.privateKey);
+
+    await expect(verifyAuthgearAccessToken(token, jwks, config)).rejects.toThrow();
+  });
+
   it("rejects a token signed by a key that is not in the trusted JWKS", async () => {
     const trusted = await makeKeySet();
     const attacker = await generateKeyPair("RS256");

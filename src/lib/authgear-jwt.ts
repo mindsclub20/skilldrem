@@ -11,6 +11,7 @@ export async function verifyAuthgearAccessToken(
     issuer: endpoint,
     audience: endpoint,
     algorithms: ["RS256"],
+    requiredClaims: ["exp"],
   });
   return validateAuthgearClaims(payload, { ...config, endpoint });
 }
