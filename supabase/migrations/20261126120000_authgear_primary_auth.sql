@@ -316,25 +316,32 @@ grant execute on function public.link_authgear_identity() to authenticated;
 create or replace function public.guard_profile_admin_flag()
 returns trigger
 language plpgsql
-set search_path = public
+security invoker
+set search_path = pg_catalog, pg_temp
 as $guard$
 begin
+  -- Only trusted database/server roles may grant or revoke administrator status.
   if current_user in ('postgres', 'service_role', 'supabase_admin') then
     return new;
   end if;
 
-  -- INSERT must be guarded as well as UPDATE: a user cannot create their own
-  -- profile with is_admin=true before the update trigger ever runs.
+  -- A client must not create an administrator profile.
   if tg_op = 'INSERT' then
     if coalesce(new.is_admin, false) then
-      raise exception 'is_admin can only be granted by a trusted administrator';
+      raise exception using
+        errcode = '42501',
+        message = 'is_admin can only be granted by a trusted administrator';
     end if;
     return new;
   end if;
 
+  -- A client must not change the administrator flag on an existing profile.
   if new.is_admin is distinct from old.is_admin then
-    raise exception 'is_admin can only be changed by a trusted administrator';
+    raise exception using
+      errcode = '42501',
+      message = 'is_admin can only be changed by a trusted administrator';
   end if;
+
   return new;
 end;
 $guard$;
