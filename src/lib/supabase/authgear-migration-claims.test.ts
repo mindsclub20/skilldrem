@@ -39,20 +39,20 @@ describe("Authgear SQL claim validation", () => {
 
 
 const profileGuardFunction =
-  primaryAuthMigration.match(/create or replace function public\\.guard_profile_admin_flag\\(\\)[\\s\\S]*?\\$guard\\$;/i)?.[0] ?? "";
+  primaryAuthMigration.match(/create or replace function public\.guard_profile_admin_flag\(\)[\s\S]*?\$guard\$;/i)?.[0] ?? "";
 
 describe("Authgear profile administrator guard hardening", () => {
   it("keeps the profile guard SECURITY INVOKER with a catalog-only search_path", () => {
-    expect(profileGuardFunction).toMatch(/SECURITY\\s+INVOKER/i);
+    expect(profileGuardFunction).toMatch(/SECURITY\s+INVOKER/i);
     expect(profileGuardFunction).toMatch(
-      /SET\\s+search_path\\s*=\\s*pg_catalog\\s*,\\s*pg_temp/i
+      /SET\s+search_path\s*=\s*pg_catalog\s*,\s*pg_temp/i
     );
-    expect(profileGuardFunction).not.toMatch(/SET\\s+search_path\\s*=\\s*public/i);
+    expect(profileGuardFunction).not.toMatch(/SET\s+search_path\s*=\s*public/i);
   });
 
   it("returns SQLSTATE 42501 when an untrusted role changes is_admin", () => {
     expect(profileGuardFunction).toMatch(
-      /RAISE\\s+EXCEPTION\\s+USING\\s+ERRCODE\\s*=\\s*'42501'/i
+      /RAISE\s+EXCEPTION\s+USING\s+ERRCODE\s*=\s*'42501'/i
     );
   });
 });
