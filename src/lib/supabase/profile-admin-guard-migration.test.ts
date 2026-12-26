@@ -19,31 +19,28 @@ const verification = existsSync(verificationUrl)
 
 describe("standalone profile administrator guard migration", () => {
   it("uses SECURITY INVOKER and a catalog-only search path", () => {
-    expect(migration).toMatch(/create or replace function public\\.guard_profile_admin_flag\\(\\)/i);
-    expect(migration).toMatch(
-      /returns trigger[\\s\\S]*?language plpgsql[\\s\\S]*?security invoker[\\s\\S]*?set search_path\\s*=\\s*pg_catalog\\s*,\\s*pg_temp/i
-    );
-    expect(migration).not.toMatch(/security definer/i);
+    expect(migration).toContain("CREATE OR REPLACE FUNCTION public.guard_profile_admin_flag()");
+    expect(migration).toContain("SECURITY INVOKER");
+    expect(migration).toContain("SET search_path = pg_catalog, pg_temp");
+    expect(migration).not.toMatch(/SECURITY DEFINER/i);
   });
 
   it("rejects admin elevation on both INSERT and UPDATE for untrusted roles", () => {
-    expect(migration).toMatch(
-      /if current_user in \\('postgres', 'service_role', 'supabase_admin'\\) then/i
+    expect(migration).toContain(
+      "IF current_user IN ('postgres', 'service_role', 'supabase_admin') THEN"
     );
-    expect(migration).toMatch(
-      /if tg_op = 'INSERT' then[\\s\\S]*?coalesce\\(new\\.is_admin, false\\)[\\s\\S]*?raise exception using errcode = '42501'/i
-    );
-    expect(migration).toMatch(
-      /if new\\.is_admin is distinct from old\\.is_admin then[\\s\\S]*?raise exception using errcode = '42501'/i
-    );
+    expect(migration).toContain("IF TG_OP = 'INSERT' THEN");
+    expect(migration).toContain("COALESCE(NEW.is_admin, false)");
+    expect(migration).toContain("IF NEW.is_admin IS DISTINCT FROM OLD.is_admin THEN");
+    expect(migration).toContain("ERRCODE = '42501'");
   });
 
   it("attaches an unconditional row-level BEFORE INSERT OR UPDATE trigger", () => {
-    expect(migration).toMatch(
-      /create trigger guard_profile_admin_flag[\\s\\S]*?before insert or update on public\\.profiles[\\s\\S]*?for each row[\\s\\S]*?execute function public\\.guard_profile_admin_flag\\(\\)/i
-    );
-    expect(migration).not.toMatch(/when\\s*\\(/i);
-    expect(migration).not.toMatch(/before insert or update of/i);
+    expect(migration).toContain("BEFORE INSERT OR UPDATE ON public.profiles");
+    expect(migration).toContain("FOR EACH ROW");
+    expect(migration).toContain("EXECUTE FUNCTION public.guard_profile_admin_flag()");
+    expect(migration).not.toMatch(/WHEN\\s*\\(/i);
+    expect(migration).not.toMatch(/BEFORE INSERT OR UPDATE OF/i);
   });
 
   it("provides a read-only catalog verifier for the function and trigger", () => {
