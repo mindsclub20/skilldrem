@@ -39,8 +39,8 @@ describe("standalone profile administrator guard migration", () => {
     expect(migration).toContain("BEFORE INSERT OR UPDATE ON public.profiles");
     expect(migration).toContain("FOR EACH ROW");
     expect(migration).toContain("EXECUTE FUNCTION public.guard_profile_admin_flag()");
-    expect(migration).not.toMatch(/WHEN\\s*\\(/i);
-    expect(migration).not.toMatch(/BEFORE INSERT OR UPDATE OF/i);
+    expect(migration.toUpperCase()).not.toContain("WHEN (");
+    expect(migration.toUpperCase()).not.toContain("BEFORE INSERT OR UPDATE OF");
   });
 
   it("provides a read-only catalog verifier for the function and trigger", () => {
