@@ -1,0 +1,47 @@
+import { existsSync, readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const migrationUrl = new URL(
+  "../../../supabase/migrations/20261125120001_revoke_client_trigger_privileges.sql",
+  import.meta.url
+);
+const verificationUrl = new URL(
+  "../../../supabase/tests/client_trigger_privileges.sql",
+  import.meta.url
+);
+
+const migration = existsSync(migrationUrl)
+  ? readFileSync(migrationUrl, "utf8")
+  : "";
+const verification = existsSync(verificationUrl)
+  ? readFileSync(verificationUrl, "utf8")
+  : "";
+
+describe("client trigger privilege hardening migration", () => {
+  it("revokes trigger creation from anon and authenticated on existing public tables", () => {
+    expect(migration).toMatch(
+      /REVOKE\s+TRIGGER\s+ON\s+ALL\s+TABLES\s+IN\s+SCHEMA\s+public\s+FROM\s+anon\s*,\s*authenticated/i
+    );
+  });
+
+  it("removes future public-table trigger grants for both current object owners", () => {
+    expect(migration).toMatch(
+      /ALTER\s+DEFAULT\s+PRIVILEGES\s+FOR\s+ROLE\s+postgres\s+IN\s+SCHEMA\s+public\s+REVOKE\s+TRIGGER\s+ON\s+TABLES\s+FROM\s+anon\s*,\s*authenticated/i
+    );
+    expect(migration).toMatch(
+      /ALTER\s+DEFAULT\s+PRIVILEGES\s+FOR\s+ROLE\s+supabase_admin\s+IN\s+SCHEMA\s+public\s+REVOKE\s+TRIGGER\s+ON\s+TABLES\s+FROM\s+anon\s*,\s*authenticated/i
+    );
+  });
+
+  it("limits this migration to trigger privileges rather than revoking normal CRUD access", () => {
+    expect(migration).not.toMatch(/REVOKE\s+ALL\s+ON\s+ALL\s+TABLES/i);
+    expect(migration).not.toMatch(/REVOKE\s+(SELECT|INSERT|UPDATE|DELETE)\b/i);
+  });
+
+  it("provides a read-only verifier for effective and default trigger privileges", () => {
+    expect(verification).toContain("has_table_privilege");
+    expect(verification).toContain("aclexplode");
+    expect(verification).toContain("privilege_type = 'TRIGGER'");
+    expect(verification).toContain("RAISE EXCEPTION");
+  });
+});
