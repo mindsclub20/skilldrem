@@ -21,25 +21,33 @@ BEGIN
       offending_relation;
   END IF;
 
+  -- Global default ACLs also affect future public tables. A schema-specific
+  -- REVOKE cannot cancel a privilege inherited from a global default ACL, so
+  -- fail closed and require a separately reviewed global-scope remediation.
   IF EXISTS (
     SELECT 1
     FROM pg_default_acl d
-    JOIN pg_namespace n ON n.oid = d.defaclnamespace
+    LEFT JOIN pg_namespace n ON n.oid = d.defaclnamespace
     CROSS JOIN LATERAL aclexplode(d.defaclacl) AS acl
-    WHERE n.nspname = 'public'
-      AND d.defaclobjtype = 'r'
+    WHERE d.defaclobjtype = 'r'
+      AND (d.defaclnamespace = 0 OR n.nspname = 'public')
       AND acl.privilege_type = 'TRIGGER'
       AND (
         acl.grantee = 0
-        OR acl.grantee IN (
-          SELECT r.oid
-          FROM pg_roles r
-          WHERE r.rolname IN ('anon', 'authenticated')
+        OR EXISTS (
+          SELECT 1
+          FROM pg_roles grantee_role
+          WHERE grantee_role.oid = acl.grantee
+            AND (
+              grantee_role.rolname IN ('anon', 'authenticated')
+              OR pg_has_role('anon', grantee_role.oid, 'USAGE')
+              OR pg_has_role('authenticated', grantee_role.oid, 'USAGE')
+            )
         )
       )
   ) THEN
     RAISE EXCEPTION
-      'A public-schema default table ACL still grants TRIGGER to PUBLIC, anon, or authenticated';
+      'A global or public-schema default table ACL grants TRIGGER to PUBLIC or a role inherited by anon/authenticated';
   END IF;
 END
 $$;
