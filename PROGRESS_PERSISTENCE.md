@@ -1,42 +1,56 @@
 # PROGRESS_PERSISTENCE.md — Skilldrem
 
-**Date:** 2026-11-08  
-**Status:** Implementation delivered in code; production migration **not applied** (requires explicit authorization + Supabase write permissions).
+**Last verified:** 2026-12-28  
+**Active Supabase project:** `ugabwprhvvwapjdzkieq` (`eu-west-1`)  
+**Database migration status:** `user_milestone_progress` is applied in production.  
+**Client integration status:** Pending; PR #4 remains open.
 
 ## Problem
 
-Workspace milestone completion (`completed` map) lived only in React state. After refresh, logout, or another device, progress was lost. The progress tab explicitly noted: *"Progress is stored locally in this session. Full persistence to Supabase learner_progress is next."*
+The Workspace milestone completion map is currently held in React state on main. The current `src/app/workspace/WorkspaceClient.tsx` does not call the roadmap-progress API, so progress in that UI is not yet restored from or persisted to the server.
 
-## Existing structures reused
+## Existing structures
 
 | Table | Role |
-|-------|------|
-| `journeys` | Saved roadmaps (`created_by`, title, description, …) |
-| `milestones` | Flat milestones for a journey (`journey_id`, position, metadata) |
-| `user_journeys` | Enrollment (`user_id`, `journey_id`, `status`, `progress_percent`) |
-| `user_preferences` | Personalization inputs for generation |
+|---|---|
+| `journeys` | Saved roadmaps |
+| `milestones` | Ordered milestones for a journey |
+| `user_journeys` | User enrollment and progress summary |
+| `user_preferences` | Personalization inputs |
+| `user_milestone_progress` | Per-user milestone completion records |
 
-## New structure (migration, not applied)
+## Production migration evidence
 
-Table: `user_milestone_progress` — see `supabase/migrations/20261108_user_milestone_progress.sql`
+The connected Supabase migration history for project `ugabwprhvvwapjdzkieq` lists:
 
-## API surface (implemented)
+- Version `20261110131641` — `user_milestone_progress`
+
+The project currently reports `ACTIVE_HEALTHY` on PostgreSQL 17.11. The migration is already applied; do not reapply it or describe it as pending.
+
+## API surface in the repository
 
 | Method | Path | Purpose |
-|--------|------|--------|
-| GET | `/api/ai/roadmap/progress?journey_id=` | Load completions + progress % for current user |
-| POST | `/api/ai/roadmap/progress` | Upsert milestone completions; recompute `progress_percent` |
-| GET | `/api/ai/roadmap/list` | List user's saved journeys (for restore on workspace load) |
+|---|---|---|
+| GET | `/api/ai/roadmap/progress?journey_id=` | Load current-user completions and progress |
+| POST | `/api/ai/roadmap/progress` | Persist milestone completion and recompute progress |
+| GET | `/api/ai/roadmap/list` | List the current user's saved journeys |
 
-All routes derive identity from `supabase.auth.getUser()` only; never trust client-supplied user IDs.
+The route implementation derives identity from the authenticated server-side session; it must not trust a client-supplied user ID.
 
-## Client changes (`WorkspaceClient`)
+## Remaining client work
 
-- After save: keep `journey_id` and enable progress POSTs.
-- `toggleComplete`: optimistic UI + server POST.
-- Progress tab reflects sync status / migration-required banner.
+PR #4 (`feat: persist and restore saved roadmap progress`) proposes the Workspace integration:
 
-## Authorization required
+- Restore an owned/enrolled saved roadmap.
+- Load progress by server milestone IDs.
+- Persist completion toggles.
+- Reconcile optimistic UI with server responses.
+- Show loading, sync, error, retry, and migration-unavailable states.
 
-- Apply migration via Supabase (MCP `apply_migration` or dashboard SQL).
-- Do **not** apply without product owner approval on production project `lxlbuljcecratjypmoxi`.
+PR #4 is open. Do not claim the end-to-end learner progress loop is complete until the client integration is merged, deployed through the approved release process, and tested with an authorized account.
+
+## Verification and safety
+
+- The production migration history was inspected read-only.
+- No production SQL writes or migration changes were made in this run.
+- Keep per-user access protected by RLS and verify allow/deny behavior for both `anon` and `authenticated` before any future schema change.

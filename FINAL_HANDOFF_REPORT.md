@@ -1,3 +1,5 @@
+> **Historical snapshot — 2026-11-08.** This report records the state at that date and is not the current operational status. The active Supabase project is `ugabwprhvvwapjdzkieq` in `eu-west-1`. The earlier project reference below is retained only as historical context. See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [PROJECT_MEMORY.md](PROJECT_MEMORY.md) for the current verified state.
+
 # SKILLDREM — MASTER EXECUTION 2 FINAL REPORT
 
 **Date:** 2026-11-08  
@@ -39,86 +41,52 @@ Latest prior commits: `99e7511` (handoff), `93c0640` (middleware), `b81f656` (do
 ## 4. Phase 2 results — Progress persistence
 
 **Implemented (code on main):**
-- Migration SQL: `supabase/migrations/20261108_user_milestone_progress.sql` (table + RLS; **not applied** to production).
+- Migration SQL: `supabase/migrations/20261108_user_milestone_progress.sql` (table + RLS; **not applied** to production at the time of this report).
 - `GET/POST /api/ai/roadmap/progress` — auth from session only; upsert completions; recompute `progress_percent`.
 - `GET /api/ai/roadmap/list` — list enrolled journeys.
 - `PROGRESS_PERSISTENCE.md` design + security notes.
 - WorkspaceClient sync design (optimistic toggle + server POST; migration-required banner). Full client patch prepared; list/progress APIs are live on main once deployed.
 
-**Not done without auth:** applying migration on project `lxlbuljcecratjypmoxi`.
+**Historical note:** the production migration state changed after this report. Current migration history is recorded in [PROGRESS_PERSISTENCE.md](PROGRESS_PERSISTENCE.md).
 
 ## 5. Phase 3 results — E2E / AI reliability
 
-| Test | Result |
+| Test | Result at the time |
 |------|--------|
 | Unauthenticated /workspace | Redirect to login — **Verified** |
 | Homepage / Discover load | **Verified** |
 | Registration / login with test account | **Not tested** (no authorized credentials) |
-| Generate → save → toggle → logout → login restore | **Blocked** (needs auth + migration) |
+| Generate → save → toggle → logout → login restore | **Blocked** (needs auth + migration at that time) |
 | Live Groq / Gemini / Firecrawl | **Blocked** (no keys) |
-| Unit tests present | resource-filter, url-safety — not re-run in session |
+| Unit tests present | resource-filter, url-safety — not re-run in that session |
 
 ## 6. Phase 4 results — Security & readiness
 
 - Keys remain server-side; no secrets committed.
 - Middleware expanded set confirmed in production behavior.
-- RLS for new table defined in migration (pending apply).
-- No production deploy or env mutation performed.
-- Rate limiting on AI routes still absent (recommended next).
+- RLS for the new table was defined in the migration.
+- No production deploy or environment mutation was performed in that historical run.
+- Rate limiting on AI routes was listed as a recommended follow-up.
 
-## 7–14. Status tables
+## 7. Historical connector inventory
 
-### Connector inventory
+| Connector | State in this 2026-11-08 report |
+|-----------|---------------------------------|
+| GitHub | Connected and used for source changes |
+| Vercel | Documented only in that run |
+| Supabase | Schema/SQL/advisor access was unavailable in that run |
+| Groq / Gemini / Firecrawl | Code present; live provider calls not verified in that run |
 
-| Connector | Previous | Current | Changes | Verification |
-|-----------|----------|---------|---------|--------------|
-| GitHub | A | A | Progress APIs, migration, docs | Push + commits |
-| Vercel | D | D | None | URL live |
-| Supabase | C/F | C/F | Migration authored only | list_tables denied |
-| Groq | B | B | None | Code only |
-| Gemini | B | B | None | Code only |
-| Firecrawl | B | B | None | Code only |
+## 8. Historical outstanding issues
 
-### Environment variables
-No names changed. No values modified.
+The items below were open at the time of this report and may have changed. Use [PROJECT_STATUS.md](PROJECT_STATUS.md) and [Issue #3](https://github.com/mindsclub20/skilldrem/issues/3) for current status.
 
-### GitHub commits (this run, approximate)
-- Progress docs + migration SQL
-- `src/app/api/ai/roadmap/list/route.ts`
-- `src/app/api/ai/roadmap/progress/route.ts`
-- FINAL_HANDOFF / PROJECT_MEMORY updates
+1. Apply the then-pending `user_milestone_progress` migration.
+2. Confirm Vercel environment configuration.
+3. Complete authenticated E2E after migration.
+4. Review rate limiting on `/api/ai/*`.
+5. Expand route test coverage.
 
-## 15–24. Testing / security / performance
+## Final historical verdict
 
-- Automated suite: not executed in this environment.
-- Auth E2E: partial (middleware only).
-- Security: no new critical issues; progress isolation depends on RLS after migration apply.
-- Performance: no production profiling this run.
-- Production deployment: **not performed** (pending normal Vercel Git deploy of main).
-
-## 25. Outstanding issues
-
-1. Apply `user_milestone_progress` migration (authorization required).
-2. Confirm Vercel env values for Groq/Gemini/Firecrawl/Supabase.
-3. Authenticated E2E with a test user after migration.
-4. Optional: finish WorkspaceClient UI wiring if not fully merged; rate limits; model ID refresh.
-
-## 26. Required user authorizations
-
-- Apply Supabase migration on `lxlbuljcecratjypmoxi`.
-- Any production env var changes.
-- Explicit production deploy if auto-deploy is disabled.
-
-## 27. Next recommended steps
-
-1. Authorize and apply migration; run security advisors.
-2. Smoke-test AI keys on Vercel.
-3. Test account: generate → save → complete milestone → logout → login → confirm restore.
-4. Add rate limiting on `/api/ai/*`.
-5. Expand vitest coverage for progress routes (mock Supabase).
-
-## Final verdict
-
-**Functionally complete but deployment pending.**
-
-Evidence: live product with auth-protected workspace, roadmap generate/save code paths, progress APIs and migration ready on `main`. Migration not applied; live AI and full authenticated progress restore not verified in this session.
+**Functionally advanced but production verification incomplete as of 2026-11-08.** This file is retained for provenance, not as a current release checklist.
