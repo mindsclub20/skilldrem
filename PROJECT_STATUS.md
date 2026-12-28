@@ -29,13 +29,15 @@
 | Priority | Item | Evidence / status |
 |---|---|---|
 | P0 | Profile administrator guard | Missing in production; proposed in draft PR #39 |
-| P0 | Revoke client TRIGGER privilege | Effective on 8/8 relations; proposed in draft PR #41, stacked on #39 |
+| P1 | Revoke client TRIGGER privilege (least-privilege hardening) | Effective on 8/8 relations; proposed in draft PR #41, stacked on #39 |
 | P1 | Preserve guard through Authgear migration | Draft PR #40, stacked on PR #11 |
 | P1 | Authgear Portal and Supabase Custom OIDC | Live configuration not verified |
 | P1 | Two-account data isolation | Not yet completed |
 | P1 | Mainline CI correction | Draft PR #38; not active on main |
 | P2 | Leaked Password Protection | Disabled; owner-side action and recheck pending |
 | P2 | Authenticated desktop/mobile QA | Pending authorized preview session |
+
+Supabase guidance states that TRIGGER requires a SQL session and that anon/authenticated cannot connect directly. Treat PR #41 as least-privilege hardening, not as the standalone Data API escalation path.
 
 ## CI and repository state
 
