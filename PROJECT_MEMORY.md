@@ -26,7 +26,7 @@ Provider code being present does not mean live AI credentials or end-to-end prov
 - Repository: `mindsclub20/skilldrem`
 - Default branch: `main`
 - Main head: `8a01416ee6376c56e3d61b308235bba05e7457a7`
-- Snapshot: 44 branches, 33 open pull requests, 1 open issue (Issue #3).
+- Snapshot: 46 branches, 35 open pull requests, 1 open issue (Issue #3).
 - The active engineering log is maintained in [Issue #3](https://github.com/mindsclub20/skilldrem/issues/3).
 
 ### Vercel
@@ -51,13 +51,13 @@ Provider code being present does not mean live AI credentials or end-to-end prov
   - `20261110131747` — `rls_policy_performance_tuning`
 - The `user_milestone_progress` database migration is applied. The client-side Workspace integration is still pending; see PR #4 and [PROGRESS_PERSISTENCE.md](PROGRESS_PERSISTENCE.md).
 - Production read-only inspection found that `public.profiles` has only the `profiles_set_updated_at` trigger; the proposed `guard_profile_admin_flag` trigger is not installed.
-- `anon` and `authenticated` currently have effective `TRIGGER` privilege on all 8 public relations. PR #41 proposes the narrowly scoped revocation migration.
+- `anon` and `authenticated` currently have effective `TRIGGER` privilege on all 8 public relations. PR #41 proposes the narrowly scoped revocation migration. Supabase documents that TRIGGER requires a SQL session and that API roles cannot connect directly, so this is least-privilege hardening rather than a standalone Data API exploit.
 - Security Advisor: Leaked Password Protection Disabled (warning); nine unused indexes (informational); no health findings.
 
 ## Current security and release blockers
 
 1. **P0 — Profile administrator protection:** the production profile guard is absent. PR #39 proposes the standalone guard; it remains draft and unmerged.
-2. **P0 — Client trigger privilege:** both API roles retain effective TRIGGER privilege on 8/8 public relations. PR #41 proposes the existing-object and postgres-default revocation; it is stacked on PR #39.
+2. **P1 — Client trigger privilege (least-privilege hardening):** both API roles retain effective TRIGGER privilege on 8/8 public relations. PR #41 proposes the existing-object and postgres-default revocation; it is stacked on PR #39.
 3. **Authgear:** PR #11 and dependent PRs remain unmerged. Authgear Portal/JWT and Supabase Custom OIDC configuration have not been verified as a live production replacement.
 4. **CI:** main's workflow currently runs PR checks only for PRs targeting `main`, push checks on `main` and `feature/**`, and has no separate ESLint step. PR #38 proposes the mainline correction; it remains unmerged.
 5. **Authenticated QA:** Vercel preview SSO protection prevents unauthenticated visual checks of protected learner flows. Do not bypass it.
