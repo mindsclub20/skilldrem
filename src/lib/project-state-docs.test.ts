@@ -12,7 +12,7 @@ function readProjectDoc(path: string) {
 describe("Skilldrem current project documentation", () => {
   it("keeps the local environment template on the active Supabase project", () => {
     expect(readProjectDoc(".env.local.example")).toContain(
-      \`NEXT_PUBLIC_SUPABASE_URL=https://\${activeProjectRef}.supabase.co\`
+      "NEXT_PUBLIC_SUPABASE_URL=https://" + activeProjectRef + ".supabase.co"
     );
   });
 
