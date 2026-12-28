@@ -24,13 +24,20 @@ describe("client trigger privilege hardening migration", () => {
     );
   });
 
-  it("removes future public-table trigger grants for both current object owners", () => {
+  it("removes future public-table trigger grants from postgres-owned objects only", () => {
     expect(migration).toMatch(
       /ALTER\s+DEFAULT\s+PRIVILEGES\s+FOR\s+ROLE\s+postgres\s+IN\s+SCHEMA\s+public\s+REVOKE\s+TRIGGER\s+ON\s+TABLES\s+FROM\s+anon\s*,\s*authenticated/i
     );
-    expect(migration).toMatch(
-      /ALTER\s+DEFAULT\s+PRIVILEGES\s+FOR\s+ROLE\s+supabase_admin\s+IN\s+SCHEMA\s+public\s+REVOKE\s+TRIGGER\s+ON\s+TABLES\s+FROM\s+anon\s*,\s*authenticated/i
+    expect(migration).not.toMatch(
+      /ALTER\s+DEFAULT\s+PRIVILEGES\s+FOR\s+ROLE\s+supabase_admin/i
     );
+  });
+
+  it("documents Supabase-managed supabase_admin defaults as non-revocable by postgres", () => {
+    expect(migration).toMatch(/supabase_admin[\s\S]*cannot be changed by postgres/i);
+    expect(verification).toContain("supabase_admin");
+    expect(verification).toContain("RAISE NOTICE");
+    expect(verification).toMatch(/d\.defaclrole\s*=\s*'postgres'::regrole/i);
   });
 
   it("limits this migration to trigger privileges rather than revoking normal CRUD access", () => {
