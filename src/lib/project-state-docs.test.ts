@@ -12,7 +12,7 @@ function readProjectDoc(path: string) {
 describe("Skilldrem current project documentation", () => {
   it("keeps the local environment template on the active Supabase project", () => {
     expect(readProjectDoc(".env.local.example")).toContain(
-      `NEXT_PUBLIC_SUPABASE_URL=https://${activeProjectRef}.supabase.co`
+      \`NEXT_PUBLIC_SUPABASE_URL=https://\${activeProjectRef}.supabase.co\`
     );
   });
 
@@ -28,8 +28,17 @@ describe("Skilldrem current project documentation", () => {
     const status = readProjectDoc("PROJECT_STATUS.md");
 
     expect(status).toContain(activeProjectRef);
-    expect(status).toMatch(/user_milestone_progress[\\s\\S]{0,240}applied/i);
+    expect(status).toMatch(/user_milestone_progress[\s\S]{0,240}applied/i);
     expect(status).not.toMatch(/user_milestone_progress not applied/i);
+  });
+
+  it("distinguishes the applied database migration from pending client integration", () => {
+    const progress = readProjectDoc("PROGRESS_PERSISTENCE.md");
+
+    expect(progress).toContain(activeProjectRef);
+    expect(progress).toMatch(/user_milestone_progress[\s\S]{0,200}applied/i);
+    expect(progress).toContain("PR #4");
+    expect(progress).not.toMatch(/migration not applied/i);
   });
 
   it.each([
