@@ -29,3 +29,90 @@ jobs:
         run: npm run typecheck
       - name: Production build
         run: npm run build
+
+  client-trigger-privileges-integration:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/client-trigger-privilege-hardening'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17.11
+        env:
+          POSTGRES_DB: skilldrem_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d skilldrem_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Prepare isolated PostgreSQL fixture
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: skilldrem_test
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/client_trigger_privileges_setup.sql
+      - name: Confirm verifier detects pre-migration client trigger grants
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: skilldrem_test
+        run: |
+          set +e
+          output="$(psql -v ON_ERROR_STOP=1 -f supabase/tests/client_trigger_privileges.sql 2>&1)"
+          status=$?
+          set -e
+          if [ "$status" -eq 0 ]; then
+            echo "Verifier unexpectedly passed before the migration."
+            exit 1
+          fi
+          if ! printf '%s' "$output" | grep -Fq "Client role retains TRIGGER privilege on public relation"; then
+            printf '%s\n' "$output"
+            echo "Verifier failed for an unexpected reason."
+            exit 1
+          fi
+          echo "Expected red: verifier detected the pre-migration client TRIGGER grants."
+      - name: Apply client trigger privilege migration
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: skilldrem_test
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261125120001_revoke_client_trigger_privileges.sql
+      - name: Reapply migration to verify idempotency
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: skilldrem_test
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261125120001_revoke_client_trigger_privileges.sql
+      - name: Verify client trigger privilege catalog invariants
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: skilldrem_test
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/client_trigger_privileges.sql
+      - name: Verify client trigger privilege behavior
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: skilldrem_test
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/client_trigger_privileges_behavior.sql
