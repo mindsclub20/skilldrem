@@ -29,3 +29,60 @@ jobs:
         run: npm run typecheck
       - name: Production build
         run: npm run build
+
+  profile-admin-guard-integration:
+    if: github.event_name == 'pull_request' && github.event.pull_request.number == 39
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17.11
+        env:
+          POSTGRES_DB: skilldrem_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d skilldrem_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Prepare isolated PostgreSQL fixture
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: skilldrem_test
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/profile_admin_guard_setup.sql
+      - name: Apply profile administrator guard to isolated database
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: skilldrem_test
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261125120000_profile_admin_guard.sql
+      - name: Verify profile administrator guard catalog invariants
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: skilldrem_test
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/profile_admin_guard.sql
+      - name: Verify profile administrator guard behavior
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: skilldrem_test
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/profile_admin_guard_behavior.sql
