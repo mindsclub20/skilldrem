@@ -51,6 +51,22 @@ jobs:
           PGPASSWORD: postgres
           PGDATABASE: skilldrem_test
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/profile_admin_guard_setup.sql
+      - name: Apply profile administrator guard to isolated database
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: skilldrem_test
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261125120000_profile_admin_guard.sql
+      - name: Verify profile administrator guard catalog invariants
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: skilldrem_test
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/profile_admin_guard.sql
       - name: Verify profile administrator guard behavior
         env:
           PGHOST: localhost
