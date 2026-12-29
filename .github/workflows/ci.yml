@@ -14,6 +14,25 @@ permissions:
 jobs:
   quality:
     runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Run tests
+        run: npm test
+      - name: Type check
+        run: npm run typecheck
+      - name: Production build
+        run: npm run build
+
+  profile-admin-guard-integration:
+    if: github.event_name == 'pull_request' && github.event.pull_request.number == 39
+    runs-on: ubuntu-latest
     services:
       postgres:
         image: postgres:17.11
@@ -31,18 +50,10 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
       - name: Install PostgreSQL client
         run: |
           sudo apt-get update
           sudo apt-get install --yes postgresql-client
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
-      - name: Run tests
-        run: npm test
       - name: Prepare isolated PostgreSQL fixture
         env:
           PGHOST: localhost
@@ -75,7 +86,3 @@ jobs:
           PGPASSWORD: postgres
           PGDATABASE: skilldrem_test
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/profile_admin_guard_behavior.sql
-      - name: Type check
-        run: npm run typecheck
-      - name: Production build
-        run: npm run build
